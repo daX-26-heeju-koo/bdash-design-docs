@@ -7,7 +7,7 @@ hero:
   actions:
     - theme: brand
       text: はじめに
-      link: onboarding/
+      link: templates/
     - theme: alt
       text: View on GitHub
       link: https://github.com/f-scratch/bdash-design-docs
