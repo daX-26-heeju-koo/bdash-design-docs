@@ -1,0 +1,27 @@
+name: Generate Docs for Design Documentation
+on:
+  push:
+    branches:
+      - master
+jobs:
+  generate-docs:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: '.node-version'
+        cache: 'yarn'
+    - name: Install dependencies
+      run: |
+        yarn install
+    - name: Build VitePress
+      run: |
+        yarn run docs:build
+    - name: Deploy to GitHub Pages
+      uses: JamesIves/github-pages-deploy-action@v4
+      with:
+        folder: docs/.vitepress/dist
+        commit-message: '[CHORE0820] deploy docs'
