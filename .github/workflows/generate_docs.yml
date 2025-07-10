@@ -22,8 +22,8 @@ jobs:
         yarn run docs:build
     - name: Setup git config
       run: |
-        git config --global user.email "mortoharu.inoue@data-x.com"
-        git config --global user.name "Motoharu Inoue"
+        git config --global user.email "devin-ai-integration[bot]@users.noreply.github.com"
+        git config --global user.name "Devin AI"
     - name: Push to gh-pages branch
       run: |
         cd docs/.vitepress/dist
