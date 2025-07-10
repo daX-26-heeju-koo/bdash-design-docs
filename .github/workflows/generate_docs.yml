@@ -1,0 +1,33 @@
+name: Generate Docs for Design Documentation
+on:
+  push:
+    branches:
+      - master
+jobs:
+  generate-docs:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: '.node-version'
+        cache: 'yarn'
+    - name: Install dependencies
+      run: |
+        yarn install
+    - name: Build VitePress
+      run: |
+        yarn run docs:build
+    - name: Setup git config
+      run: |
+        git config --global user.email "mortoharu.inoue@data-x.com"
+        git config --global user.name "Motoharu Inoue"
+    - name: Push to gh-pages branch
+      run: |
+        cd docs/.vitepress/dist
+        git init
+        git add -A
+        git commit -m '[CHORE0820] deploy docs'
+        git push -f https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/$GITHUB_REPOSITORY master:gh-pages
