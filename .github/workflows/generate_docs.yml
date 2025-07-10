@@ -20,14 +20,8 @@ jobs:
     - name: Build VitePress
       run: |
         yarn run docs:build
-    - name: Setup git config
-      run: |
-        git config --global user.email "devin-ai-integration[bot]@users.noreply.github.com"
-        git config --global user.name "Devin AI"
-    - name: Push to gh-pages branch
-      run: |
-        cd docs/.vitepress/dist
-        git init
-        git add -A
-        git commit -m '[CHORE0820] deploy docs'
-        git push -f https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/$GITHUB_REPOSITORY master:gh-pages
+    - name: Deploy to GitHub Pages
+      uses: JamesIves/github-pages-deploy-action@v4
+      with:
+        folder: docs/.vitepress/dist
+        commit-message: '[CHORE0820] deploy docs'
