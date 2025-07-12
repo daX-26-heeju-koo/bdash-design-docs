@@ -25,15 +25,15 @@ export default defineConfig({
         link: "/",
       },
       {
-        text: "機能",
+        text: "新規機能",
         link: "/features/",
       },
       {
-        text: "改善",
+        text: "パフォーマンス改善",
         link: "/improvements/",
       },
       {
-        text: "不具合修正",
+        text: "バグ改修",
         link: "/bug_fixes/",
       },
       {
@@ -41,11 +41,11 @@ export default defineConfig({
         link: "/spec_changes/",
       },
       {
-        text: "更新",
+        text: "バージョンアップ対応",
         link: "/updates/",
       },
       {
-        text: "テンプレート",
+        text: "設計書フォーマット一覧",
         link: "/templates/",
       },
     ],
