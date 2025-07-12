@@ -13,12 +13,24 @@ hero:
       link: https://github.com/f-scratch/bdash-design-docs
 
 features:
-  - icon: 📝
-    title: 基本設計
-    details: bdashの基本設計についてのドキュメント
-    link: basic_design/
-  - icon: 🚀
-    title: 詳細設計
-    details: bdashの詳細設計についてのドキュメント
-    link: detail_design/
+  - icon: ✨
+    title: 新規機能
+    details: bdashの新規機能についてのドキュメント
+    link: /features/
+  - icon: 🐛
+    title: バグ改修
+    details: bdashのバグ改修についてのドキュメント
+    link: /bug_fixes/
+  - icon: 📋
+    title: 仕様変更
+    details: bdashの仕様変更についてのドキュメント
+    link: /spec_changes/
+  - icon: ⚡
+    title: パフォーマンス改善
+    details: bdashのパフォーマンス改善についてのドキュメント
+    link: /improvements/
+  - icon: 🔄
+    title: バージョンアップ対応
+    details: bdashのバージョンアップ対応についてのドキュメント
+    link: /updates/
 ---
