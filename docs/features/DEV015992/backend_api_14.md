@@ -68,20 +68,13 @@ Push通知(FANSHIP)のクライアント情報一覧を取得するAPIです。F
 ### 3-3. UseCase
 - リポジトリ名/ファイルパス: zelda-action4th/app/usecases/push_fanships/clients/index_usecase.rb
 - ビジネスロジック:
-  1. 現在のアカウントに紐づくFANSHIPクライアント取得
-  2. APIキーのマスキング処理
-  3. 接続状態の確認
-  4. 最終接続日時の取得
+  1. 最新のFANSHIPクライアント取得（1レコードのみ）
+  2. 作成日時の降順でソートして最初の1件を取得
 - データベース操作:
-  - Delivery4th::PushFanshipClient.by_account(current_account)
-  - 接続ステータスの動的チェック
+  - Delivery4th::PushFanshipClient.order(created_at: :desc).first
 
 ### 3-4. Service
-- リポジトリ名/ファイルパス: zelda-action4th/app/services/push_fanships/connection_checker_service.rb
-- 処理内容:
-  - FANSHIPエンドポイントへの疎通確認
-  - 接続状態のキャッシュ（5分間）
-  - エラー時の詳細情報取得
+なし（UseCaseで処理を完結）
 
 ### 3-5. Model
 - リポジトリ名/ファイルパス: zelda-delivery4th/app/models/push_fanship_client.rb
