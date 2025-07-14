@@ -59,6 +59,7 @@ docs/
     - バックエンドロジックの修正: `docs/templates/change_backend_logic_n_fmt.md` を使用
     - フロントエンドロジックの修正: `docs/templates/change_frontend_logic_n_fmt.md` を使用
 - 詳細設計書の「n」の部分にはゼロ埋めして2桁の連番を割り当てる
+- ロジック説明部分はソースコードを直接記載するのではなく、図や言葉を用いて説明する
 
 ## 設計レビュー
 - 設計レビューの際はPR作成時に発行されるdocsのリンクを開いて行う
