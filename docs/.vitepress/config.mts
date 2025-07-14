@@ -67,35 +67,35 @@ export default defineConfig({
       {
         text: "新規機能",
         items: [
-          { text: "一覧", link: "/features/" },
+          { text: "はじめに", link: "/features/" },
           ...getDynamicSidebarItems("features"),
         ],
       },
       {
         text: "パフォーマンス改善",
         items: [
-          { text: "一覧", link: "/improvements/" },
+          { text: "はじめに", link: "/improvements/" },
           ...getDynamicSidebarItems("improvements"),
         ],
       },
       {
         text: "バグ改修",
         items: [
-          { text: "一覧", link: "/bug_fixes/" },
+          { text: "はじめに", link: "/bug_fixes/" },
           ...getDynamicSidebarItems("bug_fixes"),
         ],
       },
       {
         text: "仕様変更",
         items: [
-          { text: "一覧", link: "/spec_changes/" },
+          { text: "はじめに", link: "/spec_changes/" },
           ...getDynamicSidebarItems("spec_changes"),
         ],
       },
       {
         text: "バージョンアップ対応",
         items: [
-          { text: "一覧", link: "/updates/" },
+          { text: "はじめに", link: "/updates/" },
           ...getDynamicSidebarItems("updates"),
         ],
       },
