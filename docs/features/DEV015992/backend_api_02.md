@@ -10,7 +10,10 @@ Push通知(FANSHIP)の配信を実行するAPIです。作成済みの配信レ�
 - **リクエストボディ**
   ```json
   {
-    "force": false  // 強制実行フラグ（オプション）
+    "account_id": 12345,
+    "s3path": "push-fanship/deliveries/2024/01/01/notification_ids_12345.json",
+    "tried_count": 0,
+    "tried_customer_count": 1000
   }
   ```
 
@@ -65,8 +68,6 @@ Push通知(FANSHIP)の配信を実行するAPIです。作成済みの配信レ�
 - 処理内容:
   - パスパラメータから配信IDを取得
   - オプションでforce（強制実行）フラグを受け取る
-  - 配信レコードの存在確認（存在しない場合は404エラー）
-  - アクセス権限の確認（現在のユーザーが配信のアカウントにアクセス可能か）
   - DeliverUsecaseを呼び出して配信実行をトリガー
   - 実行結果に応じたレスポンス返却：
     - 成功時：配信がキューに追加された旨のメッセージ
@@ -79,16 +80,12 @@ Push通知(FANSHIP)の配信を実行するAPIです。作成済みの配信レ�
 ### 3-3. UseCase
 - リポジトリ名/ファイルパス: zelda-delivery4th/push/app/usecases/push_fanship/deliveries/deliver_usecase.rb
 - ビジネスロジック:
-  1. 配信可能状態のチェック
-     - 通常：deliveringまたはfailed状態の場合のみ実行可能
-     - 強制実行（force=true）：failed状態からの再実行を許可
-     - 配信済みやキャンセル済みの場合はエラー返却
-  2. トランザクション内での処理
+  1. PushFanship::Deliveryの更新
+     - パラメーターの存在チェックをして、存在すればパラメーターの値で更新
+  2. Batches::PushFanshipDeliveryTaskの検索と作成
      - 既存の待機中タスクがあれば再利用、なければ新規作成
      - タスクの優先度は100（手動実行は高優先度）
-     - EnqueueServiceを使用してRedisキューに追加
      - 配信ステータスを「delivering」に更新
-     - 配信時刻を現在時刻に設定
   3. エラーハンドリング
      - エラー発生時はログ出力とエラーステータス返却
 - データベース操作:
@@ -96,18 +93,7 @@ Push通知(FANSHIP)の配信を実行するAPIです。作成済みの配信レ�
   - Batches::PushFanshipDeliveryTaskの検索と作成
 
 ### 3-4. Service
-- リポジトリ名/ファイルパス: zelda-delivery4th/push/app/services/push_fanship/deliveries/enqueue_service.rb
-- ビジネスロジック:
-  1. Redisキューへのタスク追加
-     - 優先度別のキューを使用（キー: push_fanship:delivery:queue:{priority}）
-     - タスクデータをJSON形式で保存（task_id、delivery_id、account_id、priority、enqueued_at）
-     - Sorted Set（ZADD）を使用して優先度順に管理
-  2. ワーカープロセスへの通知
-     - Redis Pub/Subを使用してワーカーに新規タスクを通知
-     - チャンネル: push_fanship:delivery:notify
-  3. エラーハンドリング
-     - エラー時はログ出力後、例外を再スロー
-- データベース操作: なし（Redisのみ使用）
+なし（UseCaseで処理を完結）
 
 ### 3-5. Model
 - リポジトリ名/ファイルパス: 既存のPushFanship::Deliveryモデルを使用
@@ -133,7 +119,6 @@ Push通知(FANSHIP)の配信を実行するAPIです。作成済みの配信レ�
 
 - **理由 / 対応内容**  
   - 配信実行APIは非同期処理のトリガーのみで高速レスポンス（目標: 50ms以内）
-  - Redisを使用した優先度付きキューで効率的なタスク管理
   - 同一配信の重複実行を防ぐため、既存タスクの再利用を実装
   - 大量配信時も実際の処理はバッチで行うため、API性能への影響なし
 
@@ -151,5 +136,4 @@ Push通知(FANSHIP)の配信を実行するAPIです。作成済みの配信レ�
 - **理由 / 対応内容**  
   - 配信の所有アカウント確認により、他アカウントの配信実行を防止
   - Push通知(FANSHIP)の利用権限を配信作成時に確認済み
-  - 強制実行（force）オプションは管理者権限が必要（別途実装）
   - レスポンスには最小限の情報のみ含め、詳細な顧客情報は含めない

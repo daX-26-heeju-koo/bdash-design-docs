@@ -8,7 +8,12 @@ Push通知(FANSHIP)の配信をキャンセルするAPIです。まだ配信さ�
 - **パスパラメータ**
   - `id`: 配信ID
 - **リクエストボディ**
-  なし
+- **リクエストボディ**
+  ```json
+  {
+    "account_id": 12345
+  }
+  ```
 
 ### 2-2. レスポンス
 - 成功時 (200 OK)
@@ -32,24 +37,6 @@ Push通知(FANSHIP)の配信をキャンセルするAPIです。まだ配信さ�
       "error": "Delivery not found"
     }
     ```
-  - すでに配信完了している場合
-    - エラーコード: 422
-    - レスポンスボディ
-    ```json
-    {
-      "error": "Cannot cancel completed delivery",
-      "status": "delivered"
-    }
-    ```
-  - すでにキャンセル済みの場合
-    - エラーコード: 422
-    - レスポンスボディ
-    ```json
-    {
-      "error": "Delivery has already been canceled",
-      "status": "canceled"
-    }
-    ```
 
 ## 3. モジュール設計
 
@@ -59,61 +46,21 @@ Push通知(FANSHIP)の配信をキャンセルするAPIです。まだ配信さ�
 - 処理内容:
   - パスパラメータから配信IDを取得
   - 配信レコードの存在確認（存在しない場合は404エラー）
-  - アクセス権限の確認（現在のユーザーが配信のアカウントにアクセス可能か）
-  - CancelUsecaseを呼び出してキャンセル処理を実行
+  - statusをcanceledに更新
   - 実行結果に応じたレスポンス返却：
     - 成功時：キャンセル完了メッセージと配信情報
-    - 配信済み：422エラーで完了済み配信はキャンセル不可
-    - キャンセル済み：422エラーでキャンセル済みメッセージ
 
 ### 3-2. Formオブジェクト
 なし（パラメータが配信IDのみのため不要）
 
 ### 3-3. UseCase
-- リポジトリ名/ファイルパス: zelda-delivery4th/push/app/usecases/push_fanship/deliveries/cancel_usecase.rb
-- ビジネスロジック:
-  1. キャンセル可能状態のチェック
-     - deliveringまたはfailed状態の場合のみキャンセル可能
-     - 配信済みやキャンセル済みの場合はエラー返却
-  2. トランザクション内での処理
-     - 配信タスクのキャンセル
-       - waitingまたはprocessing状態のタスクをcanceledに更新
-       - Redisキューから該当タスクを削除（全優先度キューを検索）
-     - FANSHIP APIへのキャンセルリクエスト
-       - fanship_draft_idが存在する場合はFANSHIP側でもキャンセル
-       - 失敗しても内部的にはキャンセル扱いとする
-     - 配信ステータスの更新
-       - statusをcanceledに更新
-       - キャンセル時刻と実行者を記録
-     - キャンセル履歴の作成
-       - 監査証跡として履歴テーブルに記録
-       - キャンセル前の状態や配信数を保存
-  3. エラーハンドリング
-     - エラー発生時はログ出力とエラーステータス返却
-- データベース操作:
-  - PushFanship::Deliveryのステータス更新
-  - Batches::PushFanshipDeliveryTaskのキャンセル処理
-  - PushFanship::DeliveryHistoryの作成
+なし（Controllerで処理を完結）
 
 ### 3-4. Service
-なし（UseCaseで処理を完結）
+なし（Controllerで処理を完結）
 
 ### 3-5. Model
-- リポジトリ名/ファイルパス: zelda-delivery4th/push/app/models/push_fanship/delivery_history.rb（新規）
-- 処理内容:
-  - アクション管理：created(0)、updated(1)、delivered(2)、canceled(3)、failed(4)
-  - アソシエーション：belongs_to :delivery（配信情報）
-  - バリデーション：
-    - push_fanship_delivery_id、action、performed_by、performed_atが必須
-  - JSONカラム（details）で追加情報を保存：
-    - previous_status: 変更前のステータス
-    - target_count: ターゲット数
-    - tried_count: 試行数
-    - error_message: エラーメッセージ
-  - スコープ：
-    - recent: 最新順に並び替え
-    - by_user: ユーザーIDでフィルタ
-    - cancellations: キャンセルアクションのみ抽出
+- リポジトリ名/ファイルパス: 既存のPushFanship::Deliveryモデルを使用
 
 ### 3-6. Viewオブジェクト
 なし（JSONレスポンスを直接返却）
@@ -132,9 +79,6 @@ Push通知(FANSHIP)の配信をキャンセルするAPIです。まだ配信さ�
 
 - **理由 / 対応内容**  
   - キャンセル処理は即座に完了する必要があるため、同期処理として実装
-  - Redisキューからの削除は効率的なzrem操作を使用
-  - FANSHIP APIへのキャンセルリクエストは非同期化を検討（失敗してもキャンセル扱い）
-  - 履歴テーブルは定期的にアーカイブ（1年以上前のデータ）
 
 ### 4-2. 権限
 
@@ -149,6 +93,4 @@ Push通知(FANSHIP)の配信をキャンセルするAPIです。まだ配信さ�
 
 - **理由 / 対応内容**  
   - 配信の所有アカウント確認により、他アカウントの配信キャンセルを防止
-  - キャンセル実行者の記録により、監査証跡を確保
-  - 配信完了後のキャンセルは不可とし、データの整合性を保持
   - レスポンスには最小限の情報のみ含め、顧客情報は含めない

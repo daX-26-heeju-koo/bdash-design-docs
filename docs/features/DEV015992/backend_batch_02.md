@@ -7,8 +7,7 @@ Push通知(FANSHIP)の配信結果を取得するバッチ処理です。FANSHIP
 
 ### 2-1. 定刻起動の場合は以下を記載
 - **起動タイミング**  
-  - 5分ごとに起動（cron: */5 * * * *）
-  - 配信完了後、最大24時間まで結果を取得
+  - 毎日13時に起動（cron: */4 * * * *）
 
 ### 2-2. トリガー起動の場合は以下を記載
 N/A（定刻起動のため）
@@ -28,65 +27,71 @@ N/A（定刻起動のため）
   - 処理開始・完了ログを出力
 
 ### 3-2. UseCase
+- リポジトリ名/ファイルパス: push/app/usecases/push_fanship/results/enqueue_usecase.rb
+- ビジネスロジック:
+  1. FANSHIPクライアントの存在チェック
+     - クライアントが存在しない場合は処理をスキップ
+  2. FANSHIPの初回配信日のチェック
+     - 初回配信日が存在しない場合は処理をスキップ
+  3. 結果取得対象の日付を取得
+     - 引数に日付が渡されていたら、引数の日付とする
+     - 前回の成功したタスクが存在していたら、その日~タスク実行日の前日までの日付
+     - 前回の成功したタスクが存在していなければ、初回配信日~タスク実行日の前日の日付
+  4. 3の日付の数だけ、PushFanshipDeliveryResultTaskの登録
+     - account_id: 引数のアカウントID
+     - push_fanship_client_id: 最新のクライアントID
+     - target_date: 3で取得した日付
+  6. エラーハンドリング
+     - タスク登録に失敗した場合はロガーに出力
+- データベース操作:
+  - Batches::PushFanshipDeliveryResultTaskの作成
+
+- リポジトリ名/ファイルパス: app/usecases/batches/launch_process/push_fanship/result_inquiry_usecase.rb
+- ビジネスロジック:
+  1. 結果取得可能タスクの取得
+     - ステータスがwaitingまたはfailed
+     - リトライ回数が3回未満
+     - 優先度降順、作成日時昇順でソート
+     - 最大100件まで取得
+  2. 並列処理の実装
+     - スレッドプールを使用（最小1、最大10スレッド）
+     - キューサイズは最大100
+     - 各タスクを並列で処理
+  3. 配信タスクの処理
+     - Redisを使用したアカウント単位の分散ロック
+     - ロックキー: `<env>-Push-Fanship-Result-Inquiry-<account_id>`
+     - ロック有効期限: 5分
+     - タスクステータスをprocessingに更新
+     - InquireUsecaseを呼び出して実際の配信処理
+     - 成功時はcompleted、失敗時はfailedに更新
+  4. エラーハンドリング
+     - リトライ回数をインクリメント
+     - エラーメッセージを保存
+     - RailsロガーとSentryにエラー通知
+- データベース操作:
+  - Batches::PushFanshipDeliveryResultTaskの取得と更新
+
 - リポジトリ名/ファイルパス: zelda-delivery4th/push/app/usecases/push_fanship/results/inquire_usecase.rb
 - ビジネスロジック:
-  1. 結果取得対象のチェック
-     - 配信から5分以上経過しているか確認
-     - すでに結果取得済みの場合はスキップ
-  2. FANSHIPクライアントの初期化
-     - 認証情報でGatewayを作成
-     - auth_tokenが期限切れの場合は再認証
-     - 新しいtokenを取得して1時間の有効期限を設定
-  3. 配信レポートの取得
-     - ReportGatewayを使用してFANSHIP APIからレポート取得
-     - fanship_draft_idを使用して特定の配信を照会
-  4. レポートデータの解析と保存
-     - JSONパースしてレポートデータを取得
-     - ステータス判定：
-       - completedかつfailed_count=0 → success
-       - completedかつfailed_count>0 → partial_failure
-       - failed → failure
-       - それ以外 → pending
-     - DeliveryResultレコードを作成して各種カウントを保存
-  5. 配信ステータスの更新
-     - completedの場合：deliveredに更新
-     - failedの場合：failedに更新しエラーメッセージ保存
-     - processingの場合：何もしない
-  6. エラーハンドリング
-     - 24時間以上経過した配信は調査中止
-     - 失敗ステータスに更新してエラーメッセージを記録
+  1. 配信結果の取得
+     - 引数のtaskから対象の日付を取得して、get_delivery_resultsで結果取得
+     - responseに応じてtaskに値をセット
+  2. S3に結果をアップロード
+     - 1が成功した場合のみs3に結果をアップロード
+  3. Snowflakeにタスク登録
+     - PushFanship::Deliveries::StoreDeliveryResultServiceを読んでSnowflakeに登録
 - データベース操作:
-  - PushFanship::DeliveryResultの作成
-  - PushFanship::Deliveryのステータス更新
-  - PushFanship::Clientの認証トークン更新
+  - Batches::PushFanshipDeliveryResultTaskの更新
 
 ### 3-3. Service
-- リポジトリ名/ファイルパス: zelda-delivery4th/push/app/services/push_fanship/report_service.rb
+- リポジトリ名/ファイルパス: push/app/services/push_fanship/deliveries/store_delivery_result_service.rb
 - ビジネスロジック:
-  1. サマリーレポートの生成
-     - 配信情報（ID、シナリオ名、コンテンツ名、配信日時）
-     - 結果集計：
-       - delivered: 配信成功数の合計
-       - failed: 配信失敗数の合計
-       - pending: 処理中数の合計
-       - clicked: クリック数の合計
-     - 配信率の計算：(配信成功数 / ターゲット数) × 100
-     - クリック率の計算：(クリック数 / 配信成功数) × 100
-     - エラーサマリーの作成
-  2. 詳細レポートのエクスポート
-     - CSV形式：
-       - ヘッダー：配信ID、配信日時、ターゲット数等
-       - データ：各種集計値とパーセンテージ
-     - JSON形式：構造化されたデータとして出力
-  3. エラー集計
-     - error_detailsからエラータイプを抽出
-     - エラータイプごとの発生回数をカウント
-     - タイプが指定されていない場合は'unknown'として扱う
-  4. ゼロ除算対策
-     - 分母が0の場合は0.0を返却
-     - 小数点以下2桁で丸め処理
+  1. クエリタグのセット
+     - クエリ判別用のタグをセット
+  2. Snowflakeに配信結果を登録
+     - activities_push_fanship_logsにs3から新規ログをinsert
 - データベース操作:
-  - 配信結果の集計処理（読み取りのみ）
+  - 配信結果の登録処理（読み取りのみ）
 
 ### 3-4. Model
 - リポジトリ名/ファイルパス: zelda-delivery4th/push/app/models/push_fanship/delivery_result.rb
@@ -126,7 +131,6 @@ N/A（定刻起動のため）
   - find_eachを使用してメモリ効率的に配信を処理
   - 24時間以上前の配信は自動的に問い合わせ対象から除外
   - delivery_resultsテーブルは配信IDでインデックス化し、検索性能を確保
-  - 古い結果データは90日後に自動アーカイブ（別テーブルへ移動）
 
 ### 4-2. 権限
 

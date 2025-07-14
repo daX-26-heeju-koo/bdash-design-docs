@@ -11,7 +11,7 @@ N/A（daemonプロセスとして常時起動）
 
 ### 2-2. トリガー起動の場合は以下を記載
 - **キューの管理方法**  
-  - batches_push_fanship_delivery_tasksテーブルでタスクを管理
+  - push_fanship_delivery_tasksテーブルでタスクを管理
   - statusカラムで処理状態を管理（waiting: 0, processing: 1, completed: 2, failed: 3）
   - priorityカラムで優先度制御（即時配信: 100、予約配信: 50）
 
@@ -30,10 +30,15 @@ N/A（daemonプロセスとして常時起動）
   ```
 
 - **排他制御のロジック**  
-  - アカウント単位でのロック制御（同一アカウントの配信は同時に1件のみ）
+  - アカウント単位でのロック制御（同一アカウントのAPI実行は同時に1件のみ）
   - Redisを使用した分散ロック実装
-  - ロックキー: `push_fanship:delivery:lock:account:#{account_id}`
-  - ロック有効期限: 10分（処理が長引いた場合の自動解放）
+  - ロックキー: `<env>-Push-Fanship-Result-Inquiry-<account_id>`
+  - ロック有効期限: 5分（処理が長引いた場合の自動解放）
+
+- **レート制限のロジック**  
+  - アカウント×API単位での分間制御（分間1000件）
+  - Redisを使用した分散ロック実装
+  - レート制限カウンターキー: `<env>s-Push-Fanship-Result-Inquiry-Rate-Limit-<account_id>-<api_type>`
 
 - **並列化の有無（並列化させる場合は、並列化の方針まで）**  
   - 並列化あり
@@ -64,8 +69,8 @@ N/A（daemonプロセスとして常時起動）
      - 各タスクを並列で処理
   3. 配信タスクの処理
      - Redisを使用したアカウント単位の分散ロック
-     - ロックキー: push_fanship:delivery:lock:account:{account_id}
-     - ロック有効期限: 10分
+     - ロックキー: `<env>-Push-Fanship-Result-Inquiry-<account_id>`
+     - ロック有効期限: 5分
      - タスクステータスをprocessingに更新
      - DeliverUsecaseを呼び出して実際の配信処理
      - 成功時はcompleted、失敗時はfailedに更新
@@ -73,6 +78,28 @@ N/A（daemonプロセスとして常時起動）
      - リトライ回数をインクリメント
      - エラーメッセージを保存
      - RailsロガーとSentryにエラー通知
+- データベース操作:
+  - Batches::PushFanshipDeliveryTaskの取得と更新
+  - PushFanship::Deliveryの取得
+  - トランザクション内での状態更新
+
+- リポジトリ名/ファイルパス: push/app/usecases/push_fanship/deliveries/deliver_usecase.rb
+- ビジネスロジック:
+  1. 配信処理
+     - DeliverServiceを呼び出して実際の配信処理
+     - タスクのステータスにsuccessをセット
+     - テスト送信でない場合
+       - クエリタグのセット
+       - Snowflakeにtried登録
+       - Snowflakeにdelivereis登録
+       - PushFanship::ReportServiceを呼び出して、レポート作成
+     - PushFanship::Deliveryのステータスをdeliveredに更新
+     - タスクのfinished_atを更新
+  4. エラーハンドリング
+     - RailsロガーとSentryにエラー通知
+     - タスクのエラーメッセージにエラーメッセージをセット
+     - タスクのステータスにabendをセット
+     - PushFanship::Deliveryのステータスをfailedに更新
 - データベース操作:
   - Batches::PushFanshipDeliveryTaskの取得と更新
   - PushFanship::Deliveryの取得
@@ -89,15 +116,15 @@ N/A（daemonプロセスとして常時起動）
      - AuthenticatedGatewayを使用して認証済みクライアントを作成
   3. 配信パラメータの構築
      - draft_id: FANSHIP下書きID
-     - target_users: CSVから取得したuser_idのリスト
-     - scheduled_at: 配信予定時刻
-     - notification: 通知内容（タイトル、本文、画像URL、アクションURL）
+     - type: 配信種別
+     - platform: 配信対象のプラットフォーム
+     - customer_id: 顧客ID
   4. APIレート制限付き配信実行
      - ApiRateLimitableモジュールをinclude
      - with_rate_limitブロック内でAPI呼び出し
-     - create_draft_and_deliverメソッドで下書き作成と配信を実行
+     - deliver_specified_draftで下書き配信を実行
   5. 配信結果の保存
-     - StoreDeliveryResultServiceを呼び出して結果を保存
+     - DeliveryResultに結果を保存
      - 成功時はdelivery.complete!で完了ステータスに更新
      - 失敗時はfailedステータスとエラーメッセージを保存
 - データベース操作:
@@ -142,7 +169,6 @@ N/A（daemonプロセスとして常時起動）
   - S3からの配信リスト取得はストリーミング処理でメモリ効率を最適化
   - バッチタスクテーブルの定期クリーンアップ（30日以上前の完了タスクを削除）
   - APIレート制限により外部サービスへの負荷を適切に制御（100リクエスト/分）
-  - 配信履歴はパーティショニングにより検索性能を維持
 
 ### 4-2. 権限
 
@@ -157,7 +183,6 @@ N/A（daemonプロセスとして常時起動）
 
 - **理由 / 対応内容**  
   - バッチ処理のため直接的な権限チェックは不要（配信作成時に実施済み）
-  - PushFanshipクライアントの契約状態は配信実行前に再確認
   - S3アクセスはIAMロールによる権限制御
   - ログ出力時に個人情報をマスキング（user_id、電話番号など）
   - エラー通知にはアカウントIDのみ含め、詳細情報は含めない

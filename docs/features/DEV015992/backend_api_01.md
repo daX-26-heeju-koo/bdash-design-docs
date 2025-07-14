@@ -111,29 +111,17 @@ Push通知(FANSHIP)の配信を登録するAPIです。FANSHIPを使用したプ
 - ビジネスロジック:
   1. フォームのバリデーションチェック
   2. 最新のPushFanshipクライアント情報を取得
-  3. 契約状態の確認（未契約の場合はエラー）
-  4. トランザクション内で配信レコードを作成
+  3. トランザクション内で配信レコードを作成
      - クライアントIDを設定
      - ステータスを「delivering」に設定
      - scenario_idとtask_idが両方0の場合はテスト配信として扱う
-  5. 即時配信の場合はEnqueueUsecaseを呼び出してキューに追加
-  6. 成功時は[:ok, delivery]、エラー時は[:validation_error, エラーメッセージ]を返却
+  4. 成功時は[:ok, delivery]、エラー時は[:validation_error, エラーメッセージ]を返却
 - データベース操作:
   - PushFanship::Client.latestで最新クライアントを取得
   - PushFanship::Deliveryの新規作成と保存
-  - 即時配信の場合はバッチタスクテーブルへの登録
 
 ### 3-4. Service
-- リポジトリ名/ファイルパス: zelda-delivery4th/push/app/services/push_fanship/deliveries/store_delivery_service.rb
-- ビジネスロジック:
-  1. 配信用CSVファイルのS3パスを生成（アカウントID/配信IDの階層構造）
-  2. 配信レコードのs3_pathとstatusを更新
-  3. バッチタスクを作成
-     - 即時配信は優先度100、予約配信は優先度50
-     - ステータスは「waiting」で作成
-- データベース操作:
-  - deliveryレコードの更新（s3_path、status）
-  - Batches::PushFanshipDeliveryTaskの作成
+なし（UseCaseで処理を完結）
 
 ### 3-5. Model
 - リポジトリ名/ファイルパス: zelda-delivery4th/push/app/models/push_fanship/delivery.rb
@@ -174,7 +162,6 @@ Push通知(FANSHIP)の配信を登録するAPIです。FANSHIPを使用したプ
   - push_fanship_deliveriesテーブルに複合インデックスを設定：
     - index: [status, delivery_time] - 配信対象の効率的な抽出
     - index: [scenario_id] - シナリオベースの検索高速化
-  - 配信履歴は90日で自動削除するバッチを別途実装予定
 
 ### 4-2. 権限
 

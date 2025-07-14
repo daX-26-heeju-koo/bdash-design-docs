@@ -107,13 +107,13 @@ graph LR
 
 ### 5.1. CSVフォーマット
 ```csv
-user_id,push_token,custom_data_1,custom_data_2
-U123456,token_abc123,value1,value2
-U789012,token_def456,value3,value4
+subscriber_number
+U123456
+U789012
 ```
 
 ### 5.2. ファイル配置
-- S3パス: `s3://bucket-name/push_fanship/deliveries/{account_id}/{delivery_id}/target_list.csv`
+- S3パス: `s3://bucket-name/push_fanship/deliveries/{account_id}/{delivery_id}/pushfanship_{deliery_id}_{file_count}.csv`
 - ファイル名: `target_list.csv`
 - 文字コード: UTF-8
 - 改行コード: LF
