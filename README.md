@@ -62,6 +62,6 @@ docs/
 
 ## 設計レビュー
 - 設計レビューの際はPR作成時に発行されるdocsのリンクを開いて行う
-![](/pr_docs_link.png)
+![alt text](./docs/.vitepress/public/pr_docs_link.png)
 - 設計レビューが承認された場合は設計書ドキュメントのマージ依頼を出す
 - Jiraにはマージ後のgithub pagesの基本設計書へのリンクを添付する
