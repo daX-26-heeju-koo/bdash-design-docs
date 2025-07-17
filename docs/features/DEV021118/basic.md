@@ -74,7 +74,7 @@ graph TD
         L[unscheduled_scenarios<br/>新設テーブル]
         N[stopped_scenarios<br/>新設テーブル]
         O[accounts<br/>既存テーブル]
-        P[status_change_restricted_accounts<br/>新設テーブル]
+        P[scenario_status_restricted_accounts<br/>新設テーブル]
     end
     
     D -.-> J
@@ -134,7 +134,7 @@ erDiagram
         bigint id PK
         int_unsigned account_id
         string scenario_name
-        string status
+        int_unsigned updated_by
         datetime created_at
         datetime updated_at
     }
@@ -143,8 +143,7 @@ erDiagram
         bigint id PK
         int_unsigned account_id
         string scenario_name
-        datetime stopped_at
-        int_unsigned stopped_by "※sysadmin DBのsys_administrators.idを参照"
+        int_unsigned updated_by
         datetime created_at
         datetime updated_at
     }
@@ -153,7 +152,7 @@ erDiagram
 ##### sysadmin DB
 ```mermaid
 erDiagram
-    status_change_restricted_accounts {
+    scenario_status_restricted_accounts {
         bigint id PK
         int_unsigned account_id FK "※auth DBのaccounts.idを参照"
         string reason "制限理由"
@@ -231,20 +230,10 @@ erDiagram
         int_unsigned account_id FK
         string scenario_id
         string change_method "resume(再開)/suspend(停止)"
-        int_unsigned user_id FK "※sysadmin DBのsys_administrators.idを参照"
+        int_unsigned user_id FK
         json details
         datetime created_at
     }
-    
-    sqs_message {
-        string message_id
-        string action "start/stop"
-        array scenario_ids
-        string performed_by
-        datetime timestamp
-    }
-    
-    scenario_administrative_histories }o--|| accounts : belongs_to
 ```
 
 </details>
@@ -461,7 +450,7 @@ erDiagram
   - **実現アプローチ**:
     配信一覧画面は以下の3つのテーブルからデータを取得して表示する：
     - 定期配信：scenario_schedulesテーブル
-    - 即時・イベント配信：unscheduled_scenariosテーブル  
+    - 即時・イベント配信：unscheduled_scenariosテーブル
     - 停止中配信：stopped_scenariosテーブル
     
     既存のscenario_schedulesテーブルにscenario_nameカラムを追加し、
