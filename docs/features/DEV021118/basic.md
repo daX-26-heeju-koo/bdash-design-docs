@@ -1,4 +1,4 @@
-# 【新規機能基本設計書】DEV021118_配信管理・権限管理機能
+# 【新規機能基本設計書】 sysAdmin_SysAdminで、特定日に配信予定のシナリオ（メール、Line、Push etc...）の一覧を確認できる
 
 ## 1. 開発対象情報
 <details>
@@ -7,7 +7,7 @@
 ### 1-1. 基本情報
 - 開発対象ID: DEV021118
 
-- タイトル: 配信管理・権限管理機能
+- タイトル: sysAdmin_SysAdminで、特定日に配信予定のシナリオ（メール、Line、Push etc...）の一覧を確認できる
 
 - 仕様書: https://docs.google.com/spreadsheets/d/1pBMNyVGW0ru5nxDrUOq3bNWChvrN9B-Kap6DY7gXmkc/edit?gid=2142772979#gid=2142772979
 
@@ -35,6 +35,10 @@
 
 運用中／停止中の配信を効率的に表示・検索する機能を提供。
 
+過去、未来分の配信履歴も追加読み込みで表示可能。
+
+特定アカウントの配信についてはステータス変更を制限する機能も含む。
+
 #### アーキテクチャ構成図
 ```mermaid
 graph TD
@@ -44,53 +48,92 @@ graph TD
         F[運用中<br/>タイミング決定済み配信]
         G[運用中<br/>タイミング未決定配信]
         H[停止中配信]
+        I[過去配信履歴<br/>追加読み込み]
     end
     
     B --> F
     B --> G
     B --> H
+    B --> I
     
     F --> D[(common-batch DB)]
     F --> E[(auth DB)]
+    F --> M[(sysadmin DB)]
     G --> C[(action DB)]
     G --> E
+    G --> M
     H --> C
     H --> E
+    H --> M
+    I --> D
+    I --> E
     
     subgraph "テーブル構成"
-        I[scenario_schedules<br/>+配信設定名カラム追加]
-        J[unscheduled_scenarios<br/>新設テーブル]
-        K[stopped_scenarios<br/>新設テーブル]
-        L[accounts<br/>既存テーブル]
+        J[scenario_schedules<br/>+配信設定名カラム追加]
+        K[scenario_schedules_bks<br/>+配信設定名カラム追加]
+        L[unscheduled_scenarios<br/>新設テーブル]
+        N[stopped_scenarios<br/>新設テーブル]
+        O[accounts<br/>既存テーブル]
+        P[status_change_restricted_accounts<br/>新設テーブル]
     end
     
-    D -.-> I
-    C -.-> J
-    C -.-> K
-    E -.-> L
+    D -.-> J
+    D -.-> K
+    C -.-> L
+    C -.-> N
+    E -.-> O
+    M -.-> P
 ```
 
 #### データモデル図
+
+##### common-batch DB
 ```mermaid
 erDiagram
-    %% action common-batch DB
     scenario_schedules {
         bigint id PK
-        bigint account_id "※auth DBのaccounts.idを参照"
+        int_unsigned account_id
+        int_unsigned scenario_id
+        int_unsigned task_id
         string scenario_name "追加"
-        string trigger_type
-        json schedule_info
-        datetime next_run_at
-        string status
+        string scenario_type
+        string task_type
+        tinyint_unsigned status
+        tinyint_unsigned schedule_type
+        datetime scheduled_time
+        datetime started_at
+        datetime finished_at
+        text error_message
         datetime created_at
         datetime updated_at
     }
     
+    scenario_schedule_bks {
+        bigint id PK
+        int_unsigned original_id
+        int_unsigned account_id
+        int_unsigned scenario_id
+        string scenario_name "追加"
+        string scenario_type
+        string task_type
+        tinyint_unsigned status
+        datetime scheduled_time
+        datetime started_at
+        datetime finished_at
+        datetime backuped_at
+        text error_message
+        datetime created_at
+        datetime updated_at
+    }
+```
+
+##### action DB
+```mermaid
+erDiagram
     unscheduled_scenarios {
         bigint id PK
-        bigint account_id "※auth DBのaccounts.idを参照"
+        int_unsigned account_id
         string scenario_name
-        string trigger_type
         string status
         datetime created_at
         datetime updated_at
@@ -98,20 +141,25 @@ erDiagram
     
     stopped_scenarios {
         bigint id PK
-        bigint account_id "※auth DBのaccounts.idを参照"
+        int_unsigned account_id
         string scenario_name
-        string trigger_type
         datetime stopped_at
-        string stopped_by
+        int_unsigned stopped_by "※sysadmin DBのsys_administrators.idを参照"
         datetime created_at
         datetime updated_at
     }
-    
-    %% auth DB
-    accounts {
+```
+
+##### sysadmin DB
+```mermaid
+erDiagram
+    status_change_restricted_accounts {
         bigint id PK
-        string name
-        string status
+        int_unsigned account_id FK "※auth DBのaccounts.idを参照"
+        string reason "制限理由"
+        int_unsigned registered_by FK "※sys_administrators.idを参照"
+        datetime created_at
+        datetime updated_at
     }
 ```
 
@@ -180,10 +228,10 @@ graph TD
 erDiagram
     scenario_administrative_histories {
         bigint id PK
-        bigint account_id FK
+        int_unsigned account_id FK
         string scenario_id
-        string action "start/stop"
-        string performed_by
+        string change_method "resume(再開)/suspend(停止)"
+        int_unsigned user_id FK "※sysadmin DBのsys_administrators.idを参照"
         json details
         datetime created_at
     }
@@ -205,7 +253,7 @@ erDiagram
 <summary>3. 権限管理機能</summary>
 
 #### 概要
-ロールベースのアクセス制御（RBAC）の実装。ユーザーごとの操作権限の細かい設定を可能にする。
+ユーザーごとの操作権限の細かい設定を可能にする。
 
 #### アーキテクチャ構成図
 ```mermaid
@@ -226,40 +274,71 @@ graph TD
     subgraph "テーブル構成"
         F[sys_roles<br/>権限グループ（新設）]
         G[sys_user_roles<br/>ユーザー権限紐付け（新設）]
+        H[sys_policies<br/>権限定義（新設）]
+        I[sys_role_policies<br/>ロール権限紐付け（新設）]
     end
     
     E -.-> F
     E -.-> G
+    E -.-> H
+    E -.-> I
 ```
 
 #### データモデル図
 ```mermaid
 erDiagram
     sys_roles {
-        bigint id PK
+        int_unsigned id PK
         string name
-        string description
-        json permissions
+        string identifier
         datetime created_at
         datetime updated_at
+        datetime deleted_at
+    }
+    
+    sys_policies {
+        int_unsigned id PK
+        string name
+        string identifier
+        string menu
+        int policy_type
+        int order_by
+        datetime created_at
+        datetime updated_at
+        datetime deleted_at
+    }
+    
+    sys_role_policies {
+        int_unsigned id PK
+        int_unsigned role_id FK
+        int_unsigned policy_id FK
+        int policy_level "0:unused, 1:nothing, 2:read_only, 3:edit"
+        datetime created_at
+        datetime updated_at
+        datetime deleted_at
     }
     
     sys_user_roles {
-        bigint id PK
-        bigint user_id FK
-        bigint role_id FK
+        int_unsigned id PK
+        int_unsigned user_id FK
+        int_unsigned role_id FK
         datetime created_at
         datetime updated_at
     }
     
-    users {
-        bigint id PK
+    sys_administrators {
+        int_unsigned id PK
         string email
         string name
+        string status
+        datetime created_at
+        datetime updated_at
     }
-    
+
     sys_user_roles }o--|| sys_roles : has
-    sys_user_roles }o--|| users : belongs_to
+    sys_user_roles }o--|| sys_administrators : belongs_to
+    sys_role_policies }o--|| sys_roles : belongs_to
+    sys_role_policies }o--|| sys_policies : has
 ```
 
 </details>
@@ -292,12 +371,10 @@ graph TD
     subgraph "テーブル構成"
         I[scenario_administrative_histories<br/>操作履歴（既存）]
         J[accounts<br/>アカウント名取得（既存）]
-        K[users<br/>操作者名取得（既存）]
     end
     
     F -.-> I
     G -.-> J
-    H -.-> K
 ```
 
 #### データモデル図
@@ -305,27 +382,28 @@ graph TD
 erDiagram
     scenario_administrative_histories {
         bigint id PK
-        bigint account_id FK
+        int_unsigned account_id FK
         string scenario_id
-        string action
-        string performed_by
+        string change_method "resume(再開)/suspend(停止)"
+        int_unsigned user_id FK "※sysadmin DBのsys_administrators.idを参照"
         json details
         datetime created_at
     }
     
     accounts {
-        bigint id PK
+        int_unsigned id PK
         string name
     }
     
-    users {
-        bigint id PK
+    sys_administrators {
+        int_unsigned id PK
         string email
         string name
+        string status
     }
     
     scenario_administrative_histories }o--|| accounts : belongs_to
-    scenario_administrative_histories }o--|| users : performed_by
+    scenario_administrative_histories }o--|| sys_administrators : performed_by
 ```
 
 </details>
@@ -334,227 +412,68 @@ erDiagram
 
 ## 2. 改修一覧
 
-<details>
-<summary>1. 配信設定一覧表示機能</summary>
+### 2-1. 配信設定一覧表示機能
+全アカウントの配信設定を一元管理する画面の実装
 
-### フロントエンド改修
-- 配信設定一覧画面の実装
-  - 運用中／停止中タブ切り替え
-  - アカウント名・配信名での検索機能
-  - ページネーション（デフォルト50件、最大100件）
-- 配信設定詳細表示モーダルの実装
-  - セグメント情報表示
-  - トリガー条件表示
-  - 配信内容プレビュー
+[詳細設計書へのリンク](#) ※実際の詳細設計書作成後にリンクを追加
 
-### バックエンドAPI改修
-- 配信一覧取得API
-  - `/ajax/delivery_scenarios` (GET)
-  - パラメータ: 
-    - status: 運用中(active)/停止中(stopped)
-    - limit: 表示件数（デフォルト50、最大100）
-    - offset: 開始位置
-    - order_by: ソート項目（account_name, scenario_name, next_run_at等）
-    - direction: ソート順（asc/desc）
-    - filter_value: 検索文字列（アカウント名・配信名）
-  - レスポンス: 
-    - scenarios: 配信設定リスト
-    - total_count: 総件数
-    - has_more: 次ページの有無
-- 配信詳細取得API
-  - `/ajax/delivery_scenarios/:id` (GET)
-  - レスポンス: 配信設定詳細（セグメント情報、トリガー条件、配信内容等）
+### 2-2. 配信の一括ステータス更新機能
+インシデント発生時に複数の配信設定を一括で停止・再開する機能
 
-### データベース改修
-- action共通DBへのテーブル追加
-  - `unscheduled_scenarios`: 即時配信・イベントトリガー配信管理用
-  - `stopped_scenarios`: 停止中配信管理用
-- 既存テーブルの改修
-  - `scenario_schedules`に`scenario_name`カラム追加
-  - `scenario_schedules`の作成ロジック変更（48時間以内の予定を事前作成）
+[詳細設計書へのリンク](#) ※実際の詳細設計書作成後にリンクを追加
 
-### その他の改修
-- 配信設定の作成・更新時に`unscheduled_scenarios`へのレコード登録処理追加
-- 配信停止時に`stopped_scenarios`へのレコード移動処理追加
+### 2-3. 権限管理機能
+ロールベースのアクセス制御（RBAC）の実装
 
-</details>
+[詳細設計書へのリンク](#) ※実際の詳細設計書作成後にリンクを追加
 
-<details>
-<summary>2. 配信の一括ステータス更新機能</summary>
+### 2-4. 運用履歴表示機能
+配信制御操作の履歴を記録・表示する機能
 
-### フロントエンド改修
-- 一括操作UI
-  - チェックボックスによる複数選択
-  - 全選択／全解除機能
-  - 一括停止／一括再開ボタン
-- 確認ダイアログ
-  - 影響範囲の表示（選択件数、アカウント一覧）
-  - 操作理由の入力欄
-
-### バックエンドAPI改修
-- 配信一括更新API
-  - `/ajax/delivery_scenarios/bulk_update` (POST)
-  - リクエスト: 
-    - scenario_ids: 対象配信IDの配列
-    - action: stop（停止）/start（再開）
-    - reason: 操作理由
-  - 処理: SNSへのメッセージ発行
-
-### インフラ・外部サービス連携
-- AWS SNSトピックの作成
-  - トピック名: `sysadmin-scenario-control`
-  - メッセージ属性: action、scenario_ids、performed_by、reason
-- AWS SQSキューの作成
-  - `sysadmin-scenario-control-action`: action4th-batch用
-  - `sysadmin-scenario-control-platform`: platform4th-batch用
-- IAMロールの権限設定
-  - SNS publish権限
-  - SQS consume権限
-
-### バッチ処理改修
-- action4th-batch
-  - SQSポーリング処理の追加（5秒間隔）
-  - 配信ステータス更新処理（scenario_schedules、unscheduled_scenarios）
-  - stopped_scenariosへのレコード追加／削除
-  - scenario_administrative_historiesへの履歴登録
-- platform4th-batch
-  - SQSポーリング処理の追加（5秒間隔）
-  - 承認依頼ステータスのキャンセル処理
-
-### データベース改修
-- action DBへのテーブル追加
-  - `scenario_administrative_histories`: 操作履歴管理用
-
-</details>
-
-<details>
-<summary>3. 権限管理機能</summary>
-
-### フロントエンド改修
-- 権限管理画面の実装
-  - ロール一覧表示
-  - ロール作成／編集／削除
-  - 権限項目のチェックボックス選択
-- ユーザー権限設定画面
-  - ユーザー一覧表示
-  - ロール割り当て機能
-
-### バックエンドAPI改修
-- 配信管理権限API（新規）
-  - `/ajax/delivery_management_roles` (GET) - 配信管理ロール一覧取得
-  - `/ajax/delivery_management_roles` (POST) - 配信管理ロール作成
-  - `/ajax/delivery_management_roles/:id` (PUT) - 配信管理ロール更新
-  - `/ajax/delivery_management_roles/:id` (DELETE) - 配信管理ロール削除
-- ユーザー配信管理権限API（新規）
-  - `/ajax/delivery_management_roles/:id/users` (GET) - ロールに所属するユーザー一覧
-  - `/ajax/user_delivery_permissions/regist` (POST) - ユーザーへの権限割り当て
-  - `/ajax/user_delivery_permissions/:user_id` (DELETE) - ユーザーの権限削除
-
-### データベース改修
-- sysadmin DBへのテーブル追加
-  - `sys_roles`: 権限グループ定義
-  - `sys_user_roles`: ユーザーと権限グループの紐付け
-
-### ミドルウェア改修
-- 認証・認可ミドルウェアの実装
-  - リクエストごとの権限チェック
-  - ロールベースアクセス制御（RBAC）
-
-</details>
-
-<details>
-<summary>4. 運用履歴表示機能</summary>
-
-### フロントエンド改修
-- 運用履歴画面の実装
-  - 履歴一覧表示（操作日時、操作者、対象配信、アクション）
-  - フィルタリング機能（期間、操作者、アクション種別）
-  - CSVダウンロード機能
-
-### バックエンドAPI改修
-- 運用履歴取得API
-  - `/ajax/delivery_scenario_histories` (GET)
-  - パラメータ: 
-    - start_date: 開始日（YYYY-MM-DD）
-    - end_date: 終了日（YYYY-MM-DD）
-    - user_id: 操作者ID（オプション）
-    - action: stop/start（オプション）
-    - limit: 表示件数
-    - offset: 開始位置
-  - レスポンス: 履歴一覧、関連するアカウント・ユーザー情報
-- 履歴エクスポートAPI
-  - `/ajax/delivery_scenario_histories/export` (GET)
-  - パラメータ: 上記と同じ（limit/offset除く）
-  - レスポンス: CSV形式のファイルダウンロード
-
-### データの結合処理
-- scenario_administrative_historiesとaccountsテーブルの結合
-- scenario_administrative_historiesとusersテーブルの結合
-- 表示用データの整形処理
-
-</details>
+[詳細設計書へのリンク](#) ※実際の詳細設計書作成後にリンクを追加
 
 ## 3. 非機能要件確認
 <details>
 <summary>クリックして展開/折りたたみ</summary>
 
-### 3-1. パフォーマンス要件
-- 配信一覧の表示
-  - 初期表示: 3秒以内
-  - ページング: 1秒以内
-  - 大量データ（10万件以上）でも応答性能を維持
-- 一括更新処理
-  - 1000件の配信を5分以内に処理完了
-  - 非同期処理により画面操作はブロックしない
+### 3-1. 性能要件/負荷要件/限界要件
+- 親レコードが50レコードある場合でも、配信一覧画面が2秒以内に開くこと
+  - ※追加読み込みに関しても、2秒以内にレコードを表示すること
+  - **実現アプローチ**:
+    本機能では複数のテーブルからデータを取得し統合して表示する必要があるが、
+    データベースやクエリの最適化により2秒以内の応答時間を実現する見込み。
+    テスト時に性能要件を満たすことを確認する。
 
-### 3-2. 可用性要件
-- SQSによる処理の保証
-  - メッセージの重複排除
-  - DLQ（Dead Letter Queue）による失敗時の対応
-- トランザクション管理
-  - 一括更新時の整合性保証
+- メール配信/SMS配信/LINE配信/Push通知配信/シナリオ配信の、配信処理（配信起動時～ベンダーに到達するまでの時間）が、既存から劣化しない
+  - 既存の時間は「【b→dash4.0】非機能要件一覧」参照
+  - **実現アプローチ**:
+    配信処理において、本改修による直接的な変更はないため、既存の配信パフォーマンスへの影響はない見込み。
 
-### 3-3. セキュリティ要件
-- 権限管理
-  - ロールベースアクセス制御（RBAC）
-  - 操作ログの完全記録
-- 監査証跡
-  - 全ての配信制御操作を履歴として記録
-  - 改ざん防止措置
+### 3-2. 拡張性
+- アカウント数が増加しても、サーバーの増強によって性能要件が担保できること
+  - **実現アプローチ**:
+    本機能は既存のシステムアーキテクチャに準拠した設計のため、
+    アカウント数増加時もサーバー増設により対応可能。
+    特定のサーバーに処理が集中しない設計とすることで、拡張性を確保する。
 
-### 3-4. 運用性要件
-- 監視
-  - SQSのメッセージ滞留監視
-  - エラー発生時のアラート通知
-- バックアップ
-  - 履歴データの長期保管（1年以上）
+### 3-3. 移行性
+- リリース前に作成された配信設定であっても、リリース後に配信一覧画面に表示されること
+  - **実現アプローチ**:
+    配信一覧画面は以下の3つのテーブルからデータを取得して表示する：
+    - 定期配信：scenario_schedulesテーブル
+    - 即時・イベント配信：unscheduled_scenariosテーブル  
+    - 停止中配信：stopped_scenariosテーブル
+    
+    既存のscenario_schedulesテーブルにscenario_nameカラムを追加し、
+    既存データについてはscenarios/tasksテーブルから配信設定名を取得して設定するrakeタスクを実装する。
+    また、既存の即時配信・イベント配信の設定をunscheduled_scenariosテーブルに、
+    既存の停止中配信をstopped_scenariosテーブルに登録するrakeタスクを実装する。
+    これらのrakeタスクにより、既存の全ての配信設定が適切なテーブルに格納され、一覧画面に表示される。
 
 </details>
 
 ## 4. 運用対応一覧
-<details>
-<summary>クリックして展開/折りたたみ</summary>
-
-### 4-1. 監視設定
-- SQSメッセージ数の監視
-  - 閾値: 1000件以上で警告
-  - DLQメッセージ発生時に即時アラート
-- バッチ処理の監視
-  - 処理遅延の検知（5分以上）
-  - エラー率の監視（1%以上で警告）
-
-### 4-2. アラート設定
-- 配信一括停止実行時の通知
-  - Slackへの通知
-  - 影響範囲の自動レポート
-- 権限変更時の通知
-  - 管理者権限の付与・剥奪時
-
-### 4-3. 定期メンテナンス
-- 履歴データのアーカイブ（月次）
-- 不要なシナリオデータのクリーンアップ（週次）
-
-</details>
+なし
 
 ## 5. 設計チェック観点
 <details>
@@ -566,10 +485,8 @@ erDiagram
 
 **対応要否** 要
 
-**対応内容/理由** 
-- 新規テーブル追加のため、既存データへの影響なし
-- `scenario_schedules`へのカラム追加は、デフォルト値を設定し後方互換性を確保
-- インデックス作成は営業時間外に実施
+**対応内容/理由**
+- `scenario_schedules`へのカラム追加がある、デフォルト値を設定し後方互換性を確保する。
 
 ### 5-2. キュー（taskテーブルや、SQS/Redisの値など）の中身や形式の変更は含まれるか？
 - 処理に互換性があるか？
@@ -591,8 +508,6 @@ erDiagram
 
 **対応内容/理由**
 - 新規APIエンドポイントのため既存APIへの影響なし
-- 権限チェックミドルウェアを実装し、未認可アクセスを防止
-- APIバージョニング（v1）を採用
 
 ### 5-4. 既存データへの考慮は不要か？
 - データの修正が必要な場合、原則rakeタスクを実装しているか？（全環境で同じ処理を実行できるようになっているか？）
@@ -602,7 +517,6 @@ erDiagram
 **対応内容/理由**
 - 既存の`scenario_schedules`データに対して`scenario_name`を設定するrakeタスクを実装
 - 初期の権限設定用rakeタスクを実装
-- dry-runモードで事前確認可能
 
 ### 5-5. 不要なファイルや設定を作成する処理はあるか、またその場合残り続けないか？
 - 不要なDBのレコードや S3のファイルなどが残り続けないか
@@ -611,20 +525,16 @@ erDiagram
 **対応要否** 要
 
 **対応内容/理由**
-- 履歴データは1年経過後に自動アーカイブ
-- 停止中シナリオは再開時に`stopped_scenarios`から削除
-- 定期的なクリーンアップバッチを実装
+- 履歴データは2年経過後に自動削除
 
 ### 5-6. [運用仕様書](https://docs.google.com/spreadsheets/d/1PlQ3RiQf0qeXmt3iz_SOuQno1ag4-QET4Y6fRbjnmKc/edit?gid=257114012#gid=257114012)の確認と反映
 - ERRORやWARNログを追加する場合は、[エラーコードマスタ](https://docs.google.com/spreadsheets/d/1H4w4LwjCqUdTG8-l4-EsmmYPUBULboH_uvvc5y2UWZU/edit?gid=705425210#gid=705425210)にも追加しているか？
 - 新規のサービスやインフラ、キュー管理を使用する場合、運用Tmに[監視実装依頼](https://docs.google.com/forms/d/e/1FAIpQLSdlAzFGZraQ0PtjcigcxuwOt6OcxcE3ADFTtEuGTc5W9j-F5g/viewform)を行なっているか？
 
-**対応要否** 要
+**対応要否** 不要
 
 **対応内容/理由**
-- 新規エラーコード（SYSADM-5001〜5099）をエラーコードマスタに追加予定
-- SQS監視の実装依頼を提出予定
-- 運用手順書の更新を実施
+新たに監視をする対象はないため
 
 ### 5-7. 外部サービスのAPIの確認
 - 利用するAPIの仕様書を確認し、全てのパラメータの必要性や用途について確認をしているか？
@@ -635,7 +545,7 @@ erDiagram
 **対応要否** 不要
 
 **対応内容/理由**
-外部サービスAPIの利用なし（AWS サービスは SDK経由で利用）
+外部サービスAPIの利用はないため
 
 ### 5-8. 契約利用状況の実績集計の確認
 - 実績集計の処理タイミングを決める際に、参照する実績のデータの更新タイミングを考慮しているか？
@@ -644,7 +554,7 @@ erDiagram
 **対応要否** 不要
 
 **対応内容/理由**
-契約利用状況の実績集計に関する処理は含まれない
+契約利用状況の実績集計に関する処理は含まれないため
 
 ### 5-9. 個人情報権限の考慮
 - 個人情報設定に関連する改修を行う場合に、リレーション設定の対応有無を検討しているか？
@@ -653,9 +563,7 @@ erDiagram
 **対応要否** 要
 
 **対応内容/理由**
-- 配信設定情報に個人情報は含まれないが、アカウント情報との紐付けで注意が必要
-- 権限管理でアカウント単位のアクセス制御を実装
-- 個人情報を含む可能性のあるデータ（配信内容等）は詳細表示でのみ取得
+- 個人情報設定に関連する改修は含まれないため
 
 ### 5-10. 排他制御の確認
 - 並列処理される処理において、十分な考慮がなされているか？
