@@ -67,11 +67,10 @@ flowchart TD
             T5["accounts<br/>既存テーブル"]
         end
         subgraph ActionTables ["action DB"]
-            T3["unscheduled_scenarios<br/>新設テーブル"]
-            T4["stopped_scenarios<br/>新設テーブル"]
+            T3["managed_scenarios<br/>統合テーブル（statusカラムで状態管理）"]
         end
         subgraph SysAdminTables ["sysadmin DB"]
-            T6["scenario_status_restricted_accounts<br/>新設テーブル"]
+            T6["account_options<br/>新設テーブル（汎用）"]
         end
     end
     
@@ -138,21 +137,17 @@ erDiagram
 (新設)
 ```mermaid
 erDiagram
-    unscheduled_scenarios {
+    managed_scenarios {
         bigint id PK
         int_unsigned account_id
+        int_unsigned scenario_id
         string scenario_name
-        int_unsigned created_by
+        string scenario_type
+        tinyint_unsigned status "1:運用中（未設定）, 2:停止中"
+        string stop_reason "停止理由（manual/error/expired/other）"
+        int_unsigned stopped_by "停止実行者ID（手動停止時のみ）"
+        datetime stopped_at "停止日時"
         int_unsigned updated_by
-        datetime created_at
-        datetime updated_at
-    }
-    
-    stopped_scenarios {
-        bigint id PK
-        int_unsigned account_id
-        string scenario_name
-        int_unsigned sys_administrator_id
         datetime created_at
         datetime updated_at
     }
@@ -162,9 +157,11 @@ erDiagram
 (新設)
 ```mermaid
 erDiagram
-    scenario_status_restricted_accounts {
+    account_options {
         bigint id PK
         int_unsigned account_id
+        string option_type "機能種別（scenario_status_restricted等）"
+        text option_value "設定値（JSON形式で拡張可能）"
         int_unsigned created_by "※sys_administratorsのid"
         int_unsigned updated_by "※sys_administratorsのid"
         datetime created_at
@@ -289,7 +286,7 @@ graph TD
     
     subgraph "テーブル構成"
         F[sys_roles<br/>権限グループ（新設）]
-        G[sys_user_roles<br/>ユーザー権限紐付け（新設）]
+        G[sys_administrators_roles<br/>ユーザー権限紐付け（新設）]
         H[sys_policies<br/>権限定義（新設）]
         I[sys_role_policies<br/>ロール権限紐付け（新設）]
     end
@@ -334,9 +331,9 @@ erDiagram
         datetime deleted_at
     }
     
-    sys_user_roles {
+    sys_administrators_roles {
         int_unsigned id PK
-        int_unsigned user_id
+        int_unsigned sys_administrator_id
         int_unsigned role_id
         datetime created_at
         datetime updated_at
@@ -351,8 +348,8 @@ erDiagram
         datetime updated_at
     }
 
-    sys_user_roles }o--|| sys_roles : has
-    sys_user_roles }o--|| sys_administrators : belongs_to
+    sys_administrators_roles }o--|| sys_roles : has
+    sys_administrators_roles }o--|| sys_administrators : belongs_to
     sys_role_policies }o--|| sys_roles : belongs_to
     sys_role_policies }o--|| sys_policies : has
 ```
@@ -364,7 +361,7 @@ erDiagram
 
 #### 概要
 - 配信制御操作の履歴を表示する
-- 履歴表示のモーダルを表示している間、処理待ち, 処理中のレコードがある場合は10秒に1回レコードを更新する
+- 履歴表示のモーダルを表示している間、10秒に1回レコードを更新する
 
 #### アーキテクチャ構成図
 ```mermaid
@@ -427,7 +424,7 @@ graph TD
   - 権限管理用の画面を実装する
   - 権限管理用のテーブルを新設する
     - sys_roles (権限グループ)
-    - sys_user_roles (ユーザーと権限グループの紐づけ)
+    - sys_administrators_roles (ユーザーと権限グループの紐づけ)
   - 権限設定のcrud処理を実装する
 
 - 運用開始/停止の履歴表示
