@@ -42,48 +42,48 @@
 #### アーキテクチャ構成図
 
 ```mermaid
-graph TD
-    A[ブラウザ] --> B[sysadmin4th]
+flowchart TD
+    Browser[ブラウザ] --> SysAdmin[sysadmin4th]
     
-    subgraph DataProcessing ["データ取得処理"]
-        F[運用中タイミング決定済み配信]
-        G[運用中タイミング未決定配信]
-        H[停止中配信]
-        I[過去配信履歴追加読み込み]
+    subgraph DataProcess [データ取得処理]
+        A1[運用中タイミング決定済み配信]
+        A2[運用中タイミング未決定配信]
+        A3[停止中配信]
+        A4[過去配信履歴追加読み込み]
     end
     
-    B --> F
-    B --> G
-    B --> H
-    B --> I
+    SysAdmin --> A1
+    SysAdmin --> A2
+    SysAdmin --> A3
+    SysAdmin --> A4
     
-    F --> BatchDB[(common-batch DB)]
-    F --> AuthDB[(auth DB)]
-    F --> SysAdminDB[(sysadmin DB)]
-    G --> ActionDB[(action DB)]
-    G --> AuthDB
-    G --> SysAdminDB
-    H --> ActionDB
-    H --> AuthDB
-    H --> SysAdminDB
-    I --> BatchDB
-    I --> AuthDB
+    A1 --> DB1[common-batch DB]
+    A1 --> DB2[auth DB]
+    A1 --> DB3[sysadmin DB]
+    A2 --> DB4[action DB]
+    A2 --> DB2
+    A2 --> DB3
+    A3 --> DB4
+    A3 --> DB2
+    A3 --> DB3
+    A4 --> DB1
+    A4 --> DB2
     
-    subgraph TableStructure ["テーブル構成"]
-        J[scenario_schedules 配信設定名カラム追加]
-        K[scenario_schedules_bks 配信設定名カラム追加]
-        L[unscheduled_scenarios 新設テーブル]
-        N[stopped_scenarios 新設テーブル]
-        O[accounts 既存テーブル]
-        P[scenario_status_restricted_accounts 新設テーブル]
+    subgraph Tables [テーブル構成]
+        T1[scenario_schedules<br/>配信設定名カラム追加]
+        T2[scenario_schedules_bks<br/>配信設定名カラム追加]
+        T3[unscheduled_scenarios<br/>新設テーブル]
+        T4[stopped_scenarios<br/>新設テーブル]
+        T5[accounts<br/>既存テーブル]
+        T6[scenario_status_restricted_accounts<br/>新設テーブル]
     end
     
-    BatchDB --> J
-    BatchDB --> K
-    ActionDB --> L
-    ActionDB --> N
-    AuthDB --> O
-    SysAdminDB --> P
+    DB1 --> T1
+    DB1 --> T2
+    DB4 --> T3
+    DB4 --> T4
+    DB2 --> T5
+    DB3 --> T6
 ```
 
 #### データモデル図
