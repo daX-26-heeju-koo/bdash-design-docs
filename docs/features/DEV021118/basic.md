@@ -572,15 +572,15 @@ erDiagram
 
 </details>
 
-<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
-<script>
+<script setup>
+import { onMounted } from 'vue'
+
+onMounted(async () => {
+  const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs')
   mermaid.initialize({
     startOnLoad: true,
     theme: 'default'
-  });
-  
-  // GitHub Pagesでの追加処理
-  document.addEventListener('DOMContentLoaded', function() {
-    mermaid.init();
-  });
+  })
+  mermaid.run()
+})
 </script>
