@@ -41,7 +41,7 @@
 
 #### アーキテクチャ構成図
 
-<div class="mermaid">
+```mermaid
 flowchart TD
     Browser[ブラウザ] --> SysAdmin[sysadmin4th]
     
@@ -84,7 +84,7 @@ flowchart TD
     DB4 --> T4
     DB2 --> T5
     DB3 --> T6
-</div>
+```
 
 #### データモデル図
 
@@ -572,7 +572,15 @@ erDiagram
 
 </details>
 
-<script type="module">
-  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
-  mermaid.initialize({ startOnLoad: true });
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default'
+  });
+  
+  // GitHub Pagesでの追加処理
+  document.addEventListener('DOMContentLoaded', function() {
+    mermaid.init();
+  });
 </script>
