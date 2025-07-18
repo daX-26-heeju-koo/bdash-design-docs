@@ -41,7 +41,7 @@
 
 #### アーキテクチャ構成図
 
-```mermaid
+<div class="mermaid">
 flowchart TD
     Browser[ブラウザ] --> SysAdmin[sysadmin4th]
     
@@ -70,12 +70,12 @@ flowchart TD
     A4 --> DB2
     
     subgraph Tables [テーブル構成]
-        T1[scenario_schedules<br/>配信設定名カラム追加]
-        T2[scenario_schedules_bks<br/>配信設定名カラム追加]
-        T3[unscheduled_scenarios<br/>新設テーブル]
-        T4[stopped_scenarios<br/>新設テーブル]
-        T5[accounts<br/>既存テーブル]
-        T6[scenario_status_restricted_accounts<br/>新設テーブル]
+        T1[scenario_schedules 配信設定名カラム追加]
+        T2[scenario_schedules_bks 配信設定名カラム追加]
+        T3[unscheduled_scenarios 新設テーブル]
+        T4[stopped_scenarios 新設テーブル]
+        T5[accounts 既存テーブル]
+        T6[scenario_status_restricted_accounts 新設テーブル]
     end
     
     DB1 --> T1
@@ -84,7 +84,7 @@ flowchart TD
     DB4 --> T4
     DB2 --> T5
     DB3 --> T6
-```
+</div>
 
 #### データモデル図
 
@@ -571,3 +571,8 @@ erDiagram
 - 配信ステータス更新は冪等性を保証する設計
 
 </details>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true });
+</script>
