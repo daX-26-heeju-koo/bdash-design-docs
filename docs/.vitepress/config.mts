@@ -54,6 +54,16 @@ export default withMermaid(
       },
     },
     ignoreDeadLinks: true,
+    mermaid: {
+      theme: "default",
+      themeVariables: {
+        fontFamily: "var(--vp-font-family-base)",
+        fontSize: "14px",
+        primaryColor: "#FFF8F8",
+        primaryBorderColor: "#FFE6E5",
+        primaryTextColor: "#666666",
+      },
+    },
     themeConfig: {
       search: {
         provider: "local",
@@ -107,9 +117,5 @@ export default withMermaid(
         },
       ],
     },
-    // Mermaid設定
-    mermaid: {
-      theme: 'default'
-    }
   })
 );
