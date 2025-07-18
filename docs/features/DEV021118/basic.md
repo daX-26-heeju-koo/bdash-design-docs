@@ -246,6 +246,7 @@ erDiagram
         varchar sqs_message_id
         int account_id
         varchar scenario_id
+        text scenario_name
         varchar status "0: 処理前, 1: 処理中, 2: 処理完了, 9: 処理失敗"
         varchar target_status
         int sys_administrator_id
@@ -372,7 +373,7 @@ graph TD
     B --> G[(auth DB)]
     
     subgraph "テーブル構成"
-        I[change_scenario_status_tasks<br/>操作履歴（既存）]
+        I[change_scenario_status_tasks<br/>操作履歴（親切）]
         J[accounts<br/>アカウント名取得（既存）]
     end
     

@@ -16,7 +16,7 @@
     - scheduled: タイミングが決まっている
     - unscheduled: タイミングが決まっていない
   - **page**: ページ番号（デフォルト値は1）
-  - **per_page**: 1ページあたりのレコード数（デフォルト値は50、最大値は100）
+  - **limit**: 1ページあたりのレコード数（デフォルト値は50）
   - **sort_by**: ソート対象カラム（タブごとに使用可能なカラムが異なる）
   - **sort_order**: ソート順序（昇順：asc、降順：desc）
   - **filters[account_id]**: アカウントIDでのフィルタリング（カンマ区切りで複数指定可能）
@@ -64,7 +64,7 @@
   ],
   "pagination": {
     "current_page": 1,
-    "per_page": 50,
+    "limit": 50,
     "total_count": 150,
     "total_pages": 3
   }
@@ -176,14 +176,14 @@ flowchart TD
   - status: 未指定の場合は「running」を自動設定
   - timing_type: statusがrunningで未指定の場合は「scheduled」を自動設定
   - page: 未指定の場合は1を設定
-  - per_page: 未指定の場合は50を設定
+  - limit: 未指定の場合は50を設定
   - sort_by: タブの組み合わせに応じた適切なデフォルトカラムを設定
   - sort_order: 未指定の場合は適切なデフォルト順序を設定
 - **バリデーション内容**
   - status: runningまたはstoppedのみ許可（デフォルト値設定後）
   - timing_type: scheduledまたはunscheduledのみ許可（statusがrunningの場合のみチェック）
   - page: 1以上の整数値
-  - per_page: 1以上100以下の整数値
+  - limit: 1以上100以下の整数値
   - sort_by: タブごとに異なる許可されたカラム名
   - sort_order: ascまたはdescのみ許可
 - **追加処理**
@@ -232,7 +232,7 @@ flowchart TD
     - N+1問題を避けるため、すべての配信設定のaccount_idを収集してから一度のクエリで取得
     - 取得したアカウント情報（ID→名前のマッピング）を各配信設定レコードに付与
   - build_response（プライベートメソッド）: ViewObjectを使用したレスポンス構築
-    - タブ種別に応じた適切なデータ構造の生成
+    - 取得したデータをViewObjectに渡してレスポンス形式に整形
     - ページネーション情報の付与
 
 ### 3-4. Service
