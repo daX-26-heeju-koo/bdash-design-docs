@@ -43,47 +43,53 @@
 
 ```mermaid
 flowchart TD
-    Browser["ブラウザ"] --> SysAdmin["sysadmin4th"]
+    subgraph TopLayer [" "]
+        Browser["ブラウザ"] --> SysAdmin["sysadmin4th"]
+    end
     
     subgraph DataProcess ["データ取得処理"]
+        direction LR
         A1["運用中<br/>タイミング決定済み配信"]
         A2["運用中<br/>タイミング未決定配信"]
         A3["停止中配信"]
-        A4["過去配信履歴<br/>追加読み込み"]
     end
     
     SysAdmin --> A1
     SysAdmin --> A2
     SysAdmin --> A3
-    SysAdmin --> A4
-    
-    A1 --> DB1["common-batch DB"]
-    A1 --> DB2["auth DB"]
-    A1 --> DB3["sysadmin DB"]
-    A2 --> DB4["action DB"]
-    A2 --> DB2
-    A2 --> DB3
-    A3 --> DB4
-    A3 --> DB2
-    A3 --> DB3
-    A4 --> DB1
-    A4 --> DB2
     
     subgraph Tables ["テーブル構成"]
-        T1["scenario_schedules<br/>配信設定名カラム追加"]
-        T2["scenario_schedules_bks<br/>配信設定名カラム追加"]
-        T3["unscheduled_scenarios<br/>新設テーブル"]
-        T4["stopped_scenarios<br/>新設テーブル"]
-        T5["accounts<br/>既存テーブル"]
-        T6["scenario_status_restricted_accounts<br/>新設テーブル"]
+        direction LR
+        subgraph BatchTables ["common-batch DB"]
+            T1["scenario_schedules<br/>配信設定名カラム追加"]
+            T2["scenario_schedules_bks<br/>配信設定名カラム追加"]
+        end
+        subgraph AuthTables ["auth DB"]
+            T5["accounts<br/>既存テーブル"]
+        end
+        subgraph ActionTables ["action DB"]
+            T3["unscheduled_scenarios<br/>新設テーブル"]
+            T4["stopped_scenarios<br/>新設テーブル"]
+        end
+        subgraph SysAdminTables ["sysadmin DB"]
+            T6["scenario_status_restricted_accounts<br/>新設テーブル"]
+        end
     end
     
-    DB1 --> T1
-    DB1 --> T2
-    DB4 --> T3
-    DB4 --> T4
-    DB2 --> T5
-    DB3 --> T6
+    A1 --> BatchTables
+    A1 --> AuthTables
+    A1 --> SysAdminTables
+    
+    A2 --> AuthTables
+    A2 --> ActionTables
+    A2 --> SysAdminTables
+    
+    A3 --> AuthTables
+    A3 --> ActionTables
+    
+    %% スタイル設定で透明なサブグラフにする
+    classDef invisible fill:transparent,stroke:transparent;
+    class TopLayer invisible;
 ```
 
 #### データモデル図
@@ -156,7 +162,6 @@ erDiagram
     scenario_status_restricted_accounts {
         bigint id PK
         int_unsigned account_id FK "※auth DBのaccounts.idを参照"
-        string reason "制限理由"
         int_unsigned registered_by FK "※sys_administrators.idを参照"
         datetime created_at
         datetime updated_at
