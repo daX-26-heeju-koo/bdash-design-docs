@@ -40,15 +40,16 @@
 特定アカウントの配信についてはステータス変更を制限する機能も含む。
 
 #### アーキテクチャ構成図
+
 ```mermaid
 graph TD
     A[ブラウザ] --> B[sysadmin4th]
     
-    subgraph "データ取得処理"
-        F[運用中<br/>タイミング決定済み配信]
-        G[運用中<br/>タイミング未決定配信]
+    subgraph DataProcessing ["データ取得処理"]
+        F[運用中タイミング決定済み配信]
+        G[運用中タイミング未決定配信]
         H[停止中配信]
-        I[過去配信履歴<br/>追加読み込み]
+        I[過去配信履歴追加読み込み]
     end
     
     B --> F
@@ -56,33 +57,33 @@ graph TD
     B --> H
     B --> I
     
-    F --> D[(common-batch DB)]
-    F --> E[(auth DB)]
-    F --> M[(sysadmin DB)]
-    G --> C[(action DB)]
-    G --> E
-    G --> M
-    H --> C
-    H --> E
-    H --> M
-    I --> D
-    I --> E
+    F --> BatchDB[(common-batch DB)]
+    F --> AuthDB[(auth DB)]
+    F --> SysAdminDB[(sysadmin DB)]
+    G --> ActionDB[(action DB)]
+    G --> AuthDB
+    G --> SysAdminDB
+    H --> ActionDB
+    H --> AuthDB
+    H --> SysAdminDB
+    I --> BatchDB
+    I --> AuthDB
     
-    subgraph "テーブル構成"
-        J[scenario_schedules<br/>+配信設定名カラム追加]
-        K[scenario_schedules_bks<br/>+配信設定名カラム追加]
-        L[unscheduled_scenarios<br/>新設テーブル]
-        N[stopped_scenarios<br/>新設テーブル]
-        O[accounts<br/>既存テーブル]
-        P[scenario_status_restricted_accounts<br/>新設テーブル]
+    subgraph TableStructure ["テーブル構成"]
+        J[scenario_schedules 配信設定名カラム追加]
+        K[scenario_schedules_bks 配信設定名カラム追加]
+        L[unscheduled_scenarios 新設テーブル]
+        N[stopped_scenarios 新設テーブル]
+        O[accounts 既存テーブル]
+        P[scenario_status_restricted_accounts 新設テーブル]
     end
     
-    D -.-> J
-    D -.-> K
-    C -.-> L
-    C -.-> N
-    E -.-> O
-    M -.-> P
+    BatchDB --> J
+    BatchDB --> K
+    ActionDB --> L
+    ActionDB --> N
+    AuthDB --> O
+    SysAdminDB --> P
 ```
 
 #### データモデル図
