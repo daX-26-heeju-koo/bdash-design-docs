@@ -298,9 +298,6 @@ erDiagram
         int_unsigned id PK
         string name
         string identifier
-        string menu
-        int policy_type
-        int order_by
         datetime created_at
         datetime updated_at
         datetime deleted_at
