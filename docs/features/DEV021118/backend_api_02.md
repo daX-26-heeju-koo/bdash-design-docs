@@ -88,12 +88,12 @@
      - 配信一覧機能に対する編集可権限があることを確認
   3. 配信設定情報の取得
      - scenario_schedulesテーブルから運用中・タイミングが決まっている配信を検索
-     - managed_scenariosテーブルから運用中・タイミングが決まっていない配信、停止中配信を検索
+     - unscheduled_scenariosテーブルから運用中・タイミングが決まっていない配信、停止中配信を検索
      - どちらかのテーブルで該当レコードを見つける
   4. アカウント情報の付与
      - AccountEnrichmentServiceを使用してアカウント名を取得
   5. ステータス変更制限の確認
-     - account_optionsテーブルでoption_type='scenario_status_restricted'のレコードを確認
+     - account_settingsテーブルでsetting_type='scenario_status_restricted'のレコードを確認
   6. 停止情報の取得（停止中の場合）
      - 停止理由、停止日時、停止実行者の情報を取得
   7. レスポンス生成
@@ -103,11 +103,11 @@
     - scenario_schedulesテーブルから配信設定取得
     - scenario_schedule_bksテーブルからバックアップ情報取得
   - `action DB`: 
-    - managed_scenariosテーブルから配信情報取得（status=1:運用中・未設定、status=2:停止中）
+    - unscheduled_scenariosテーブルから配信情報取得（status=1:運用中・未設定、status=2:停止中）
     - scenariosテーブルからシナリオ情報取得
   - `auth DB`: accountsテーブルからアカウント情報取得
   - `sysadmin DB`: 
-    - account_optionsテーブルから制限情報取得（option_type='scenario_status_restricted'）
+    - account_settingsテーブルから制限情報取得（setting_type='scenario_status_restricted'）
     - sys_administratorsテーブルから作成者・更新者情報取得
 
 ### 3-4. Service
@@ -123,7 +123,7 @@
 既存のモデルを使用：
 - ScenarioSchedule（zelda-action4th）
 - ManagedScenario（zelda-action4th）
-- AccountOption（zelda-sysadmin4th）
+- AccountSetting（zelda-sysadmin4th）
 
 ### 3-6. Viewオブジェクト
 - **リポジトリ名**: zelda-sysadmin4th

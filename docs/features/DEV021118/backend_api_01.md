@@ -55,11 +55,11 @@
       ],
       
       // 運用中・タイミングが決まっていない専用フィールド
-      "updated_at": null, // 最終更新日時 (managed_scenarios.updated_at)
+      "updated_at": null, // 最終更新日時 (unscheduled_scenarios.updated_at)
       
       // 停止中専用フィールド
-      "stop_reason": null, // 停止理由 (managed_scenarios.stop_reason)
-      "stopped_at": null // 停止日時 (managed_scenarios.stopped_at)
+      "stop_reason": null, // 停止理由 (unscheduled_scenarios.stop_reason)
+      "stopped_at": null // 停止日時 (unscheduled_scenarios.stopped_at)
     }
   ],
   "pagination": {
@@ -216,18 +216,18 @@ flowchart TD
     - 指定された日付範囲でのフィルタリング処理
     - メモ化による最適化
   - fetch_running_unscheduled（プライベートメソッド）: 運用中・タイミングが決まっていない配信の取得
-    - managed_scenariosテーブルからstatus=1（運用中・未設定）の配信を取得
+    - unscheduled_scenariosテーブルからstatus=1（運用中・未設定）の配信を取得
     - 最終更新日時（updated_at）を基準とした並び替え処理
     - 配信タイプによるフィルタリング
     - メモ化による最適化
   - fetch_stopped（プライベートメソッド）: 停止中の配信の取得
-    - managed_scenariosテーブルからstatus=2（停止中）の配信を取得
+    - unscheduled_scenariosテーブルからstatus=2（停止中）の配信を取得
     - 停止理由（stop_reason: manual/error/expired/other）によるフィルタリング
     - 停止実行者情報（stopped_by）と停止日時（stopped_at）の取得
     - メモ化による最適化
   - enrich_with_account_info（プライベートメソッド）: アカウント情報の一括付与
     - 各配信設定が持つaccount_idから、対応するアカウント名を取得して付与する処理
-    - 配信設定テーブル（scenario_schedules、managed_scenarios）にはaccount_idのみ保存されているため、画面表示用にアカウント名が必要
+    - 配信設定テーブル（scenario_schedules、unscheduled_scenarios）にはaccount_idのみ保存されているため、画面表示用にアカウント名が必要
     - AccountEnrichmentServiceを使用してauth DBのaccountsテーブルからアカウント情報を一括取得
     - N+1問題を避けるため、すべての配信設定のaccount_idを収集してから一度のクエリで取得
     - 取得したアカウント情報（ID→名前のマッピング）を各配信設定レコードに付与
@@ -272,7 +272,7 @@ flowchart TD
 #### 3-5-3. ManagedScenario
 - **リポジトリ名**: zelda-action4th
 - **ファイルパス**: app/models/managed_scenario.rb
-- **対応テーブル**: action DBのmanaged_scenariosテーブル
+- **対応テーブル**: action DBのunscheduled_scenariosテーブル
 - **主な機能**
   - 運用中（タイミングが決まっていない）および停止中の配信情報管理
   - ステータス定数の定義
@@ -285,10 +285,10 @@ flowchart TD
     - with_stop_reason: 特定の停止理由でフィルタリング
     - updated_after: 更新日時でフィルタリング
 
-#### 3-5-4. AccountOption
+#### 3-5-4. AccountSetting
 - **リポジトリ名**: zelda-sysadmin4th
 - **ファイルパス**: app/models/account_option.rb
-- **対応テーブル**: sysadmin DBのaccount_optionsテーブル
+- **対応テーブル**: sysadmin DBのaccount_settingsテーブル
 - **主な機能**
   - アカウント単位の各種オプション設定を管理
   - option_typeで機能を識別（scenario_status_restricted等）
