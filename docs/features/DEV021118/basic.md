@@ -288,7 +288,7 @@ erDiagram
     sys_roles {
         int_unsigned id PK
         string name
-        string identifier
+        boolean is_admin
         datetime created_at
         datetime updated_at
         datetime deleted_at
