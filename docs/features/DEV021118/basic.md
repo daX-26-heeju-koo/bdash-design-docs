@@ -67,10 +67,10 @@ flowchart TD
             T5["accounts<br/>既存テーブル"]
         end
         subgraph ActionTables ["action DB"]
-            T3["managed_scenarios<br/>統合テーブル（statusカラムで状態管理）"]
+            T3["unscheduled_scenarios<br/>統合テーブル（statusカラムで状態管理）"]
         end
         subgraph SysAdminTables ["sysadmin DB"]
-            T6["account_options<br/>新設テーブル（汎用）"]
+            T6["account_settings<br/>新設テーブル（汎用）"]
         end
     end
     
@@ -109,7 +109,7 @@ erDiagram
         datetime scheduled_time
         datetime started_at
         datetime finished_at
-        text error_message
+        string error_message
         datetime created_at
         datetime updated_at
     }
@@ -127,7 +127,7 @@ erDiagram
         datetime started_at
         datetime finished_at
         datetime backuped_at
-        text error_message
+        string error_message
         datetime created_at
         datetime updated_at
     }
@@ -137,16 +137,15 @@ erDiagram
 (新設)
 ```mermaid
 erDiagram
-    managed_scenarios {
+    unscheduled_scenarios {
         bigint id PK
         int_unsigned account_id
         int_unsigned scenario_id
         string scenario_name
         string scenario_type
-        tinyint_unsigned status "1:運用中（未設定）, 2:停止中"
-        string stop_reason "停止理由（manual/error/expired/other）"
-        int_unsigned stopped_by "停止実行者ID（手動停止時のみ）"
-        datetime stopped_at "停止日時"
+        int_unsigned proc_status "1: 停止中, 2: 運用中"
+        int_unsigned stopped_by "停止したsys_administratorのid（sysadminからの停止のみ）"
+        datetime stopped_at "停止日時 (sysadminからの停止のみ)"
         int_unsigned updated_by
         datetime created_at
         datetime updated_at
@@ -157,11 +156,11 @@ erDiagram
 (新設)
 ```mermaid
 erDiagram
-    account_options {
+    account_settings {
         bigint id PK
         int_unsigned account_id
-        string option_type "機能種別（scenario_status_restricted等）"
-        text option_value "設定値（JSON形式で拡張可能）"
+        string setting_type "機能種別（scenario_status_restricted等）"
+        string settings "設定値（JSON形式で拡張可能）"
         int_unsigned created_by "※sys_administratorsのid"
         int_unsigned updated_by "※sys_administratorsのid"
         datetime created_at
@@ -176,9 +175,10 @@ erDiagram
 
 #### 概要
 - 画面から運用停止/再開したい配信設定を選択し、SNSをpublishする
-- action, platformそれぞれでポーリングできるSQSを発行し、それぞれタスク管理テーブルに登録する
-- action4th-batch, platform4th-batchでタスクを実行する
-- それぞれのタスク管理テーブルのレコードは、最終更新から3ヶ月で削除する
+- action4th-batchでポーリングできるSQSを発行し、タスク管理テーブルに登録する
+- タスク管理テーブルをポーリングし、action4th-batchでステータス変更処理を実行する
+- platform4th-in に対して、承認依頼を強制キャンセルするリクエストを送る
+- タスク管理テーブルのレコードは最終更新から3ヶ月で削除する
 
 #### アーキテクチャ構成図
 ```mermaid
@@ -196,44 +196,41 @@ graph TD
     
     subgraph "メッセージキュー"
         F1{AWS SQS<br/>action-queue}
-        F2{AWS SQS<br/>platform-queue}
     end
     
     E --> F1
-    E --> F2
 
     subgraph "バッチ処理"
         subgraph "Step 1: SQSポーリング & タスク登録"
             G1[action4th-batch]
-            G2[platform4th-batch]
         end
 
         subgraph "タスク管理DB"
            H[action DB<br/>change_scenario_status_tasks]
-           I[platform DB<br/>cancel_approval_request_tasks]
         end
 
         subgraph "Step 2: タスク実行"
             J1[action4th-batch<br/>運用ステータス更新]
-            J2[platform4th-batch<br/>承認依頼キャンセル]
         end
     end
 
-    F1 --> G1
-    F2 --> G2
+    subgraph "承認依頼キャンセル"
+        J2[platform4th-in<br/>承認依頼キャンセル]
+    end
+
+    G1 --> F1
 
     G1 --> H
-    G2 --> I
 
-    H --> J1
-    I --> J2
+    J1 --> H
 
     subgraph "データ更新"
-        L[action DB<br/>シナリオ関連テーブル]
+        L[action DB<br/>シナリオテーブル]
         M[platform DB<br/>承認依頼テーブル]
     end
 
     J1 --> L
+    J1 --> J2
     J2 --> M
 ```
 
@@ -243,28 +240,15 @@ graph TD
 erDiagram
     change_scenario_status_tasks {
         bigint id PK
-        varchar sqs_message_id
+        string sqs_message_id "ユニークにする"
         int account_id
-        varchar scenario_id
-        text scenario_name
-        varchar status "0: 処理前, 1: 処理中, 2: 処理完了, 9: 処理失敗"
-        varchar target_status
+        string scenario_id
+        string scenario_name
+        string status "0: 処理前, 1: 処理中, 2: 処理完了, 9: 処理失敗"
+        string target_status
         int sys_administrator_id
-        varchar error_code
-        text error_message
-        datetime created_at
-        datetime updated_at
-    }
-
-    cancel_approval_request_tasks {
-        bigint id PK
-        int account_id
-        varchar scenario_id
-        varchar status "0: 処理前, 1: 処理中, 2: 処理完了, 9: 処理失敗"
-        varchar target_status
-        int sys_administrator_id
-        varchar error_code
-        text error_message
+        string error_code
+        string error_message
         datetime created_at
         datetime updated_at
     }
@@ -373,7 +357,7 @@ graph TD
     B --> G[(auth DB)]
     
     subgraph "テーブル構成"
-        I[change_scenario_status_tasks<br/>操作履歴（親切）]
+        I[change_scenario_status_tasks<br/>操作履歴（新設）]
         J[accounts<br/>アカウント名取得（既存）]
     end
     
@@ -469,7 +453,7 @@ graph TD
 
 ## 4. 運用対応一覧
 ### 4-1. タスク管理テーブルの監視
-change_scenario_status_tasks, cancel_approval_request_tasks を監視し、
+change_scenario_status_tasks を監視し、
 ステータスが処理中(1)かつ、最終更新から3時間以上経過しているレコードが存在した場合、
 ステータスを処理待ち(0)に更新する。
 
