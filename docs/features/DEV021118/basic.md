@@ -271,7 +271,7 @@ graph TD
     
     subgraph "テーブル構成"
         F[sys_roles<br/>権限グループ（新設）]
-        G[sys_administrators_roles<br/>ユーザー権限紐付け（新設）]
+        G[sys_administrator_roles<br/>ユーザー権限紐付け（新設）]
         H[sys_policies<br/>権限定義（新設）]
         I[sys_role_policies<br/>ロール権限紐付け（新設）]
     end
@@ -313,7 +313,7 @@ erDiagram
         datetime deleted_at
     }
     
-    sys_administrators_roles {
+    sys_administrator_roles {
         int_unsigned id PK
         int_unsigned sys_administrator_id
         int_unsigned role_id
@@ -330,8 +330,8 @@ erDiagram
         datetime updated_at
     }
 
-    sys_administrators_roles }o--|| sys_roles : has
-    sys_administrators_roles }o--|| sys_administrators : belongs_to
+    sys_administrator_roles }o--|| sys_roles : has
+    sys_administrator_roles }o--|| sys_administrators : belongs_to
     sys_role_policies }o--|| sys_roles : belongs_to
     sys_role_policies }o--|| sys_policies : has
 ```
@@ -406,7 +406,7 @@ graph TD
   - 権限管理用の画面を実装する
   - 権限管理用のテーブルを新設する
     - sys_roles (権限グループ)
-    - sys_administrators_roles (ユーザーと権限グループの紐づけ)
+    - sys_administrator_roles (ユーザーと権限グループの紐づけ)
   - 権限設定のcrud処理を実装する
 
 - 運用開始/停止の履歴表示
