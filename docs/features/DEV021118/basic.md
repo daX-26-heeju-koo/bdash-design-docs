@@ -60,14 +60,14 @@ flowchart TD
     subgraph Tables ["テーブル構成"]
         direction LR
         subgraph BatchTables ["common-batch DB"]
-            T1["scenario_schedules<br/>配信設定名カラム追加"]
-            T2["scenario_schedules_bks<br/>配信設定名カラム追加"]
+            T1["scenario_schedules<br/>既存テーブル"]
+            T2["scenario_schedules_bks<br/>既存テーブル"]
         end
         subgraph AuthTables ["auth DB"]
             T5["accounts<br/>既存テーブル"]
         end
         subgraph ActionTables ["action DB"]
-            T3["unscheduled_scenarios<br/>統合テーブル（statusカラムで状態管理）"]
+            T3["active_scenarios<br/>運用中/停止中ステータスのシナリオをアカウント横断で管理"]
         end
         subgraph SysAdminTables ["sysadmin DB"]
             T6["account_settings<br/>新設テーブル（汎用）"]
@@ -92,57 +92,16 @@ flowchart TD
 
 #### データモデル図
 
-##### common-batch DB
-(既存)
-```mermaid
-erDiagram
-    scenario_schedules {
-        bigint id PK
-        int_unsigned account_id
-        int_unsigned scenario_id
-        int_unsigned task_id
-        string scenario_name "追加"
-        string scenario_type
-        string task_type
-        tinyint_unsigned status
-        tinyint_unsigned schedule_type
-        datetime scheduled_time
-        datetime started_at
-        datetime finished_at
-        string error_message
-        datetime created_at
-        datetime updated_at
-    }
-    
-    scenario_schedule_bks {
-        bigint id PK
-        int_unsigned original_id
-        int_unsigned account_id
-        int_unsigned scenario_id
-        string scenario_name "追加"
-        string scenario_type
-        string task_type
-        tinyint_unsigned status
-        datetime scheduled_time
-        datetime started_at
-        datetime finished_at
-        datetime backuped_at
-        string error_message
-        datetime created_at
-        datetime updated_at
-    }
-```
-
 ##### action DB
 (新設)
 ```mermaid
 erDiagram
-    unscheduled_scenarios {
+    active_scenarios {
         bigint id PK
         int_unsigned account_id
         int_unsigned scenario_id
         string scenario_name
-        string scenario_type
+        int_unsigned campaign_type
         int_unsigned proc_status "1: 停止中, 2: 運用中"
         int_unsigned stopped_by "停止したsys_administratorのid（sysadminからの停止のみ）"
         datetime stopped_at "停止日時 (sysadminからの停止のみ)"
@@ -249,6 +208,8 @@ erDiagram
         int sys_administrator_id
         string error_code
         string error_message
+        datetime started_at
+        datetime finished_at
         datetime created_at
         datetime updated_at
     }
@@ -375,10 +336,10 @@ graph TD
         - common-batch DB の scenario_schedules と auth DB の accounts テーブルを付け合わせて取得する
         - 子レコードに関しては10件までは親レコードと同時に取得し、11件目以降は10件ずつ追加読み込みできるようにする
       - 配信タイミングが決まっていない配信 (即時配信メール/セグメント更新トリガー/イベントトリガー)
-        - actionの共通DBにテーブル(unscheduled_scenarios)を新設し、auth DBのaccountsテーブルと付け合わせて取得する
-        - unscheduled_scenarios におけるレコード作成処理は後述
+        - actionの共通DBにテーブル(active_scenarios)を新設し、auth DBのaccountsテーブルと付け合わせて取得する
+        - active_scenarios におけるレコード作成処理は後述
     - 停止中
-      - actionの共通DBにテーブル(stopped_scenarios)を新設し、auth DBのaccountsテーブルと付け合わせて取得する
+      - actionの共通DBにテーブル(active_scenarios)を新設し、auth DBのaccountsテーブルと付け合わせて取得する
   - 配信一覧で表示できるようにするための対応
     - 運用中
       - 配信タイミングが決まっている配信
@@ -388,10 +349,10 @@ graph TD
           - after: scenario_schedules に48時間以内の予定を作成しておく
           参考: https://github.com/f-scratch/zelda-action4th/pull/14361
       - 配信タイミングが決まっていない配信
-        - actionの共通DBにテーブル(unscheduled_scenarios)を新設
+        - actionの共通DBにテーブル(active_scenarios)を新設
         - 配信設定の編集やステータス変更などが行われた際にテーブルにレコードの追加や削除を行う
     - 停止中
-      - actionの共通DBにテーブル(stopped_scenarios)を新設
+      - actionの共通DBにテーブル(active_scenarios)を新設
       - 配信設定の編集やステータス変更などが行われた際にテーブルにレコードの追加や削除を行う
   - 配信設定詳細表示
     - 「詳細ボタン」クリック時に、配信設定の詳細(セグメント情報など)を表示するためのAPIを実装する
@@ -437,14 +398,12 @@ graph TD
 - リリース前に作成された配信設定であっても、リリース後に配信一覧画面に表示されること
   - **実現アプローチ**:
     - 配信一覧画面は以下の3つのテーブルからデータを取得して表示する：
-      - 定期配信：scenario_schedules, scenario_schedule_bks テーブル
-      - 即時・イベント配信：unscheduled_scenariosテーブル
-      - 停止中配信：stopped_scenariosテーブル
+      - 定期配信：scenario_schedules, scenario_schedule_bks, active_scenarios テーブル
+      - 即時・イベント配信：active_scenariosテーブル
+      - 停止中配信：active_scenariosテーブル
     
     - リリース時に以下の対応を行う
-      - scenario_schedules, scenario_schedule_bksに配信設定名を格納する
-      - unscheduled_scenarios テーブルに、運用中かつscenario_schedulesにレコードの無い配信設定を登録する
-      - stopped_scenarios テーブルに、運用停止中の配信設定を登録する
+      - active_scenarios テーブルに、運用中、停止中ステータスのscenariosのレコードを格納する
 
 </details>
 
