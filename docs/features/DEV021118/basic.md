@@ -67,7 +67,7 @@ flowchart TD
             T5["accounts<br/>既存テーブル"]
         end
         subgraph ActionTables ["action DB"]
-            T3["active_scenarios<br/>運用中/停止中ステータスのシナリオをアカウント横断で管理"]
+            T3["operatable_scenarios<br/>運用中/停止中ステータスのシナリオをアカウント横断で管理"]
         end
         subgraph SysAdminTables ["sysadmin DB"]
             T6["account_settings<br/>新設テーブル（汎用）"]
@@ -96,7 +96,7 @@ flowchart TD
 (新設)
 ```mermaid
 erDiagram
-    active_scenarios {
+    operatable_scenarios {
         bigint id PK
         int_unsigned account_id
         int_unsigned scenario_id
@@ -328,51 +328,10 @@ graph TD
 </details>
 
 ## 2. 改修一覧
-- 配信設定一覧表示
-  - 配信設定一覧の画面実装
-  - 配信一覧の取得ロジック実装
-    - 運用中
-      - 配信タイミングが決まっている配信 (時間指定トリガーなど)
-        - common-batch DB の scenario_schedules と auth DB の accounts テーブルを付け合わせて取得する
-        - 子レコードに関しては10件までは親レコードと同時に取得し、11件目以降は10件ずつ追加読み込みできるようにする
-      - 配信タイミングが決まっていない配信 (即時配信メール/セグメント更新トリガー/イベントトリガー)
-        - actionの共通DBにテーブル(active_scenarios)を新設し、auth DBのaccountsテーブルと付け合わせて取得する
-        - active_scenarios におけるレコード作成処理は後述
-    - 停止中
-      - actionの共通DBにテーブル(active_scenarios)を新設し、auth DBのaccountsテーブルと付け合わせて取得する
-  - 配信一覧で表示できるようにするための対応
-    - 運用中
-      - 配信タイミングが決まっている配信
-        - scenario_schedules(及びbks)に、配信設定名を保持するためのカラムを追加する
-        - scenario_schedules の作成ロジックを以下のように変更する
-          - before: scenario_schedules に直近の配信予定のみしか作成していない
-          - after: scenario_schedules に48時間以内の予定を作成しておく
-          参考: https://github.com/f-scratch/zelda-action4th/pull/14361
-      - 配信タイミングが決まっていない配信
-        - actionの共通DBにテーブル(active_scenarios)を新設
-        - 配信設定の編集やステータス変更などが行われた際にテーブルにレコードの追加や削除を行う
-    - 停止中
-      - actionの共通DBにテーブル(active_scenarios)を新設
-      - 配信設定の編集やステータス変更などが行われた際にテーブルにレコードの追加や削除を行う
-  - 配信設定詳細表示
-    - 「詳細ボタン」クリック時に、配信設定の詳細(セグメント情報など)を表示するためのAPIを実装する
-- 配信の一括ステータス更新
-  - sysadminからSNSをpublishし、action4th-batchとplatform4th-batchがポーリングするためのSQSを発行する
-    - action4th-batch
-      - SQSをポーリングし、配信設定のステータスを更新
-      - actionの共通DBにsysadminからの一括ステータス変更の履歴管理用テーブル(scenario_administrative_histories)を新設し、履歴を登録する
-    - platform4th-batch
-      - SQSをポーリングし、承認依頼のステータスをキャンセルする
-- 権限管理
-  - 権限管理用の画面を実装する
-  - 権限管理用のテーブルを新設する
-    - sys_roles (権限グループ)
-    - sys_administrator_roles (ユーザーと権限グループの紐づけ)
-  - 権限設定のcrud処理を実装する
-
-- 運用開始/停止の履歴表示
-  - 履歴画面実装
-  - sysadminからの運用開始/停止の操作履歴を表示できるようにする
+<details>
+<summary>クリックして展開/折りたたみ</summary>
+TBA
+</details>
 
 ## 3. 非機能要件確認
 <details>
@@ -399,20 +358,20 @@ graph TD
 - リリース前に作成された配信設定であっても、リリース後に配信一覧画面に表示されること
   - **実現アプローチ**:
     - 配信一覧画面は以下の3つのテーブルからデータを取得して表示する：
-      - 定期配信：scenario_schedules, scenario_schedule_bks, active_scenarios テーブル
-      - 即時・イベント配信：active_scenariosテーブル
-      - 停止中配信：active_scenariosテーブル
+      - 定期配信：scenario_schedules, scenario_schedule_bks, operatable_scenarios テーブル
+      - 即時・イベント配信：operatable_scenariosテーブル
+      - 停止中配信：operatable_scenariosテーブル
     
     - リリース時に以下の対応を行う
-      - active_scenarios テーブルに、運用中、停止中ステータスのscenariosのレコードを格納する
+      - operatable_scenarios テーブルに、運用中、停止中ステータスのscenariosのレコードを格納する
 
 </details>
 
 ## 4. 運用対応一覧
 ### 4-1. タスク管理テーブルの監視
 change_scenario_status_tasks を監視し、
-ステータスが処理中(1)かつ、最終更新から3時間以上経過しているレコードが存在した場合、
+ステータスが処理中(1)かつ、最終更新から15分以上経過しているレコードが存在した場合、
 ステータスを処理待ち(0)に更新する。
 
-ステータスが処理中(0)かつ、最終更新から3時間以上経過しているレコードが存在した場合、
+ステータスが処理待ち(0)かつ、最終更新から15分以上経過しているレコードが存在した場合、
 調査依頼に上げる。
