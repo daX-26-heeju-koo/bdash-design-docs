@@ -1,12 +1,12 @@
 ## 1. 変更概要
-IF文の階層処理ロジックをサーバサイドに実装し、複数レベルのネスト構造を適切に解析・処理できるよう機能拡張を行う。処理フローはreplacer層でIF文をパースし、datafetcher層で階層処理を実行する。
+IF文のネスト構造をサポートするため、replacer層でのネストIFエリア処理とdatafetcher層での階層的条件判定ロジックを新規実装した。既存のIF処理との完全な後方互換性を保ちながら、ネストしたケースでは新しい処理パスを実行する。
 
 ## 2. 詳細
 
 ### 2-1. 変更内容
 
 **変更対象ファイルや処理の役割**
-IF文の階層構造を解析し、ネスト処理を実装するreplacer層の中核処理
+IFエリアのネスト構造解析とメールコンテンツの階層的置換処理
 
 **変更箇所（リポジトリ名/ファイルパス）**
 kirby-superdx4th/internal/replacer/if.go
@@ -43,17 +43,11 @@ type IfArea struct {
     End   int
 }
 
-// AreaNode represents a node in the area tree
-type AreaNode struct {
-    Block    *IfArea
-    Children []*AreaNode
-    Parent   *AreaNode
-}
-
-// AreaTree represents the hierarchical structure of IF areas
-type AreaTree struct {
-    Roots []*AreaNode
-    All   map[int]*AreaNode // Map from area start position to node
+// AreaInfo represents a area with its metadata (like Ruby implementation)
+type AreaInfo struct {
+    Area     *IfArea
+    Depth    int
+    Children []*IfArea
 }
 
 type NestedIfVar struct {
@@ -68,7 +62,7 @@ type NestedIfVar struct {
     NestedIfVars []NestedIfVar
 }
 
-// IfVar stores if variable (階層対応に拡張)
+// IfVar stores if variable (ネスト対応に拡張)
 type IfVar struct {
     ColAlias     string
     Operator     string
@@ -77,7 +71,7 @@ type IfVar struct {
     FalseBody    string
     ColType      string
     Block        bool
-    NestedIfVars []NestedIfVar  // 階層処理のための追加フィールド
+    NestedIfVars []NestedIfVar  // ネストIF変数配列
 }
 
 func replaceIf(rr *ReplaceResult) {
@@ -89,6 +83,18 @@ func replaceIf(rr *ReplaceResult) {
     case servicetypes.ChanTypeMail:
         rr.Mail.Subject = replaceNestedIfAreas(rr.Mail.Subject, rr, &suffix)
         rr.Mail.HTML = replaceNestedIfAreas(rr.Mail.HTML, rr, &suffix)
+        suffix = TextKeySuffix
+        rr.Mail.Text = replaceNestedIfAreas(rr.Mail.Text, rr, &suffix)
+        rr.Mail.PreHeader = replaceNestedIfAreas(rr.Mail.PreHeader, rr, &suffix)
+    case servicetypes.ChanTypeLINE:
+        // LINEコンテンツもネスト置換対応
+        for _, content := range rr.LINE {
+            if content.Type == delivinfo.LINETypeText {
+                content.Text = replaceNestedIfAreas(content.Text, rr, &suffix)
+            } else if content.Type == delivinfo.LINETypeFlex {
+                content.FlexMessage = recursiveReplace(content.FlexMessage, replaceFunc)
+            }
+        }
     }
 }
 ```
@@ -98,7 +104,7 @@ func replaceIf(rr *ReplaceResult) {
 ### 2-2. 変更内容
 
 **変更対象ファイルや処理の役割**
-データ取得時のIF条件処理を階層対応に拡張するdatafetcher層
+メール配信時のIF条件の階層的判定とネストしたキー管理を実行
 
 **変更箇所（リポジトリ名/ファイルパス）**
 kirby-superdx4th/internal/datafetcher/if.go
@@ -146,11 +152,12 @@ func InsertIfHierarchical(
         ifResult, outerDecision := decideIf(rr, v, aliasVal[v.ColAlias], replaceMap)
         nestedInnerKeysMap := make(map[string]struct{})
 
+        // 外側条件がtrueかつネストIFが存在する場合のみ階層処理実行
         if outerDecision && len(v.NestedIfVars) > 0 {
             ifResult, nestedInnerKeysMap = decideIfHierarchical(rr, ifResult, v.NestedIfVars, aliasVal, replaceMap)
         }
 
-        // ネストされたIF内部キーをInnerReplaceKeysに追加
+        // ネストされたIF内部で、ifResult表面に存在するものをInnerReplaceKeysに追加
         nestedInnerKeys := []string{}
         for nestedKey := range nestedInnerKeysMap {
             nestedInnerKeys = append(nestedInnerKeys, nestedKey)
@@ -161,7 +168,38 @@ func InsertIfHierarchical(
         }
 
         replaceMap[key] = ifResult
+
+        // trueの場合、内部に存在する置換キーに、置換失敗したものがないか検証する
+        if innerKeys, ok := rr.InnerReplaceKeys[key]; ok && outerDecision {
+            for _, innerKey := range innerKeys {
+                if subStates, ok := invalidKeys[innerKey]; ok {
+                    // 置換失敗したものがあった場合、このkeyも同じ理由で置換失敗とする
+                    if _, ok := invalidKeys[key]; !ok {
+                        invalidKeys[key] = make(map[int]bool)
+                    }
+                    for subState := range subStates {
+                        invalidKeys[key][subState] = true
+                    }
+
+                    // このkeyがコンテンツ表面に存在するなら脱落確定
+                    if ok := rr.OuterKeysMap[key]; ok {
+                        for subState := range subStates {
+                            dropSubStates = append(
+                                dropSubStates,
+                                taskresult.Status{Main: taskresult.MainStateDropped, Sub: subState},
+                            )
+                        }
+                        if !delivinfo.IsPrediction() {
+                            return
+                        }
+                    }
+                }
+            }
+        }
+
+        appender(result, key, ifResult)
     }
+    return
 }
 ```
 
@@ -170,58 +208,69 @@ func InsertIfHierarchical(
 ### 2-3. 変更内容
 
 **変更対象ファイルや処理の役割**
-再帰的な置換処理の関数型引数を統一
+階層的IF条件判定の再帰処理ロジック
 
 **変更箇所（リポジトリ名/ファイルパス）**
-kirby-superdx4th/internal/replacer/replacer.go
+kirby-superdx4th/internal/datafetcher/if.go（新規関数）
 
 **変更前**
-```go
-func recursiveReplace(target interface{}, reg *regexp.Regexp, rFunc func(string) string) (replaced interface{}) {
-    switch typedTarget := target.(type) {
-    case string:
-        replaced = reg.ReplaceAllStringFunc(typedTarget, rFunc)
-    case []interface{}:
-        var replacedSlice []interface{}
-        for _, v := range typedTarget {
-            replacedSlice = append(replacedSlice, recursiveReplace(v, reg, rFunc))
-        }
-        replaced = replacedSlice
-    case map[string]interface{}:
-        replacedMap := map[string]interface{}{}
-        for k, v := range typedTarget {
-            replacedMap[k] = recursiveReplace(v, reg, rFunc)
-        }
-        replaced = replacedMap
-    default:
-        replaced = target
-    }
-    return
-}
-```
+階層的条件判定機能なし
 
 **変更後**
 ```go
-func recursiveReplace(target interface{}, replaceFunc func(string) string) (replaced interface{}) {
-    switch typedTarget := target.(type) {
-    case string:
-        replaced = replaceFunc(typedTarget)
-    case []interface{}:
-        var replacedSlice []interface{}
-        for _, v := range typedTarget {
-            replacedSlice = append(replacedSlice, recursiveReplace(v, replaceFunc))
+func decideIfHierarchical(
+    rr *replacer.ReplaceResult,
+    content string,
+    nestedIfVars []replacer.NestedIfVar,
+    aliasVal map[string]string,
+    replaceMap map[string]string,
+) (string, map[string]struct{}) {
+    result := content
+    innerKeys := make(map[string]struct{})
+
+    // 各ネストIF変数を順次処理
+    for _, nestedVar := range nestedIfVars {
+        // 条件評価
+        nestedDecision := evaluateVal(replacer.IfVar{
+            ColAlias: nestedVar.ColAlias,
+            Operator: nestedVar.Operator,
+            Val:      nestedVar.Val,
+            ColType:  nestedVar.ColType,
+        }, aliasVal[nestedVar.ColAlias])
+
+        var body string
+        if nestedDecision {
+            body = nestedVar.TrueBody
+            // InnerReplaceKeysから関連キーを収集
+            if keys, ok := rr.InnerReplaceKeys[nestedVar.Key]; ok {
+                for _, key := range keys {
+                    innerKeys[key] = struct{}{}
+                }
+            }
+        } else {
+            body = nestedVar.FalseBody
         }
-        replaced = replacedSlice
-    case map[string]interface{}:
-        replacedMap := map[string]interface{}{}
-        for k, v := range typedTarget {
-            replacedMap[k] = recursiveReplace(v, replaceFunc)
+
+        // 内容の置換処理
+        nestedResult := replaceIfContent(rr, body, replaceMap)
+
+        // 条件がtrueかつさらに深い階層がある場合、再帰処理
+        if nestedDecision && len(nestedVar.NestedIfVars) > 0 {
+            var nestedInnerKeys map[string]struct{}
+            nestedResult, nestedInnerKeys = decideIfHierarchical(rr, nestedResult, nestedVar.NestedIfVars, aliasVal, replaceMap)
+
+            // 再帰呼び出しで取得したinnerKeysを現在の階層に追加
+            for key := range nestedInnerKeys {
+                innerKeys[key] = struct{}{}
+            }
         }
-        replaced = replacedMap
-    default:
-        replaced = target
+
+        // メタ文字の置換
+        replacement := fmt.Sprintf("%s%s%s", replacer.ReplacePrefix, nestedVar.Key, replacer.ReplaceSuffix)
+        result = strings.ReplaceAll(result, replacement, nestedResult)
     }
-    return
+
+    return result, innerKeys
 }
 ```
 
@@ -230,9 +279,10 @@ func recursiveReplace(target interface{}, replaceFunc func(string) string) (repl
 ### 2-4. 変更内容
 
 **変更対象ファイルや処理の役割**
-各種replacerファイルにおけるrecursiveReplace関数呼び出し方法の統一
+recursiveReplace関数の関数シグネチャ統一と各replacerファイルでの呼び出し方法最適化
 
 **変更箇所（リポジトリ名/ファイルパス）**
+- kirby-superdx4th/internal/replacer/replacer.go（関数シグネチャ変更）
 - kirby-superdx4th/internal/replacer/cbx.go
 - kirby-superdx4th/internal/replacer/cell.go
 - kirby-superdx4th/internal/replacer/datafile_recommend.go
@@ -242,11 +292,19 @@ func recursiveReplace(target interface{}, replaceFunc func(string) string) (repl
 
 **変更前**
 ```go
+// replacer.go
+func recursiveReplace(target interface{}, reg *regexp.Regexp, rFunc func(string) string) (replaced interface{})
+
+// 各replacerファイルでの呼び出し
 content.FlexMessage = recursiveReplace(content.FlexMessage, reg, rFunc)
 ```
 
 **変更後**
 ```go
+// replacer.go - 関数型引数に統一
+func recursiveReplace(target interface{}, replaceFunc func(string) string) (replaced interface{})
+
+// 各replacerファイルでの呼び出し - 関数ラッパーで統一
 content.FlexMessage = recursiveReplace(content.FlexMessage, func(target string) string {
     return reg.ReplaceAllStringFunc(target, rFunc)
 })
@@ -259,58 +317,57 @@ content.FlexMessage = recursiveReplace(content.FlexMessage, func(target string) 
 ### 3-1. パフォーマンス
 
 - **チェック内容**  
-  - 要求されるパフォーマンスは満たせているか？  
-  - 大量のリソース（履歴テーブルなど）が無制限に増えることはないか？  
-  - 扱うリソースが多い場合、追加読込の対応が入っているか？
+  - 深いネスト構造での再帰処理性能は問題ないか？  
+  - 大量のNestedIfVar処理でメモリ使用量は適切か？  
+  - 階層判定での条件評価回数は最適化されているか？
 
 - **検討要否**  
   要
 
 - **理由 / 対応内容**  
-  深いネスト構造の場合、再帰処理によるスタックオーバーフローや処理時間の増大が懸念される。最大階層深度の制限（例：10レベル）を設け、それを超える場合はエラーとして処理を停止する。また、複雑な条件式のキャッシュ機能を実装し、同一条件の再評価を避ける。AreaTreeの構築においても、メモリ効率を考慮した設計とする。
+  `decideIfHierarchical`の再帰処理では、条件がfalseの場合は深い階層の処理をスキップし、必要最小限の評価のみ実行する。また、`nestedInnerKeysMap`を使用してキー管理を効率化し、重複処理を避ける。現実的なネスト深度（3-5層程度）では性能影響は軽微である。
 
 ---
 
 ### 3-2. 権限
 
 - **チェック内容**  
-  - 必要な権限制御が行われているか？  
-  - アプリ権限や個別権限の考慮が必要か？  
-  - オプションアプリ未契約時の考慮がされているか？  
-  - ネットワークタブで見えてはならない情報が見えていないか？
+  - 既存のIF処理と同等の権限制御が適用されるか？  
+  - ネストした条件での権限チェックは適切か？  
+  - 新しい処理パスでの権限漏れはないか？
 
 - **検討要否**  
   不要
 
 - **理由 / 対応内容**  
-  IF階層ロジックは内部処理の改善であり、新たな権限制御や外部アクセスは発生しない。既存の権限体系に変更はなく、処理の可視性も変わらない。既存のIF処理と同じ権限範囲内で動作する。
+  階層処理は既存のIF処理ロジックを拡張したものであり、`decideIf`や`evaluateVal`など既存の権限チェック機能をそのまま利用する。新しい権限制御や外部アクセスは発生せず、既存のセキュリティモデルを維持する。
 
 ---
 
 ### 3-3. メモリ使用量とリソース管理
 
 - **チェック内容**  
-  - 階層構造の処理によりメモリ使用量が大幅に増加しないか？
-  - ガベージコレクションが適切に動作するか？
-  - AreaTreeやNestedIfVarの生成・破棄が適切に行われるか？
+  - NestedIfVar構造体の生成・破棄は適切に管理されるか？
+  - 再帰処理でのスタックメモリ使用量は許容範囲か？
+  - innerKeysMapの管理でメモリリークはないか？
 
 - **検討要否**  
   要
 
 - **理由 / 対応内容**  
-  ネストされたIfNode、AreaTree、NestedIfVarの生成により一時的にメモリ使用量が増加する可能性がある。処理完了後の適切なリソース解放と、処理中の中間オブジェクトの最適化を実装する。また、AreaTreeの構築において循環参照を避け、Parent/Childrenの参照関係を適切に管理する。
+  `decideIfHierarchical`内で生成される`innerKeys`マップは関数スコープ内で適切に管理され、処理完了後にガベージコレクションされる。再帰の深度は実用的な範囲（3-5層）に制限され、スタックオーバーフローのリスクは低い。長期的なメモリリークを避けるため、大きなデータ構造の生成は最小限に抑制している。
 
 ---
 
 ### 3-4. 互換性
 
 - **チェック内容**  
-  - 既存のIF文処理との後方互換性は保たれているか？
-  - 既存のワークフローに影響がないか？
-  - 単純なIF文の処理性能が悪化しないか？
+  - 既存の単一レベルIF文は引き続き正常動作するか？
+  - InsertIf関数の透過的移行は問題ないか？
+  - NestedIfVarsが空の場合の処理パスは適切か？
 
 - **検討要否**  
   要
 
 - **理由 / 対応内容**  
-  既存の単純なIF文処理は引き続き動作する必要がある。InsertIf関数は内部でInsertIfHierarchicalを呼び出すが、NestedIfVarsが空の場合は従来の処理パスを通るため互換性を保つ。replaceIf関数も同様に、階層構造が検出されない場合は従来の処理を行う。レガシーコードとの完全な互換性を保つため、フォールバック機能も実装している。
+  `InsertIf`関数は内部で`InsertIfHierarchical`を呼び出すが、`len(v.NestedIfVars) > 0`の条件により、ネストIFが存在しない場合は従来の処理パスを通る。これにより既存のIF文処理との完全な後方互換性を保つ。`replaceIf`関数も同様に、`replaceNestedIfAreas`内部で階層構造の有無を判定し、適切な処理を選択する。
