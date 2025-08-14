@@ -54,21 +54,7 @@ graph LR
 <details>
 <summary>クリックして展開/折りたたみ</summary>
 
-### 2-1. kirby-recommend-calc4th
-
-| ファイル | 改修内容 | 詳細 |
-|---------|---------|------|
-| `build.sbt` | 依存ライブラリ追加 | Bouncy Castle、AWS Secrets Manager SDK、Gson |
-| `SnowflakeKeyPairAuth.scala` | 新規作成 | キーペア認証処理の実装 |
-| `CommonBase.scala` | snowflakeOptions修正 | パスワード認証からキーペア認証へ変更 |
-| `application.*.conf` | 設定変更 | privateKeySecretArn追加、パスワード削除 |
-
-### 2-2. AWS設定
-
-| リソース | 設定内容 |
-|---------|---------|
-| Secrets Manager | 秘密鍵とパスフレーズ格納 |
-| IAM Role (EMR用) | Secrets Manager読み取り権限 |
+[詳細設計](/docs/updates/DEV021225/backend_batch_1_fmt.md)
 
 </details>
 
