@@ -16,6 +16,7 @@
   - なし（セキュリティ強化のための技術的改修）
 - XD
   - なし
+- [issue](https://github.com/f-scratch/zelda-allstars4th/issues/356)
 
 ### 1-2. 対応内容
 
@@ -26,13 +27,13 @@
 
 ### 1-3. 改修概要
 
-- AWS
-  - Secrets Managerに秘密鍵とパスフレーズを格納
-  - EMRからSecrets Managerへのアクセス権限設定
 - アプリケーション（kirby-recommend-calc4th）
   - SnowflakeKeyPairAuthクラスの新規実装
   - Snowflake接続オプションの変更（パスワード → PEM秘密鍵）
   - キャッシュ機構による最適化
+- AWS
+  - Secrets Managerに秘密鍵とパスフレーズを格納
+  - EMRからSecrets Managerへのアクセス権限設定
 
 ### 1-4. アーキテクチャ構成図
 
@@ -70,15 +71,48 @@ graph LR
 
 ### 3-2. セキュリティ
 
-- 秘密鍵の保護
-  - AWS Secrets Managerで暗号化保存
+- AWS Secrets Managerを利用することで秘密鍵を保護する
   - jarやCircleCIには鍵情報は残さない
   - IAMロールベースのアクセス制御
+- これまではビルドされたjarにpasswordが埋め込まれてしまっていた
 
 ### 3-3. 可用性
 
 - エラーハンドリング
   - Secrets ManagerへのアクセスでAWS SDK標準のリトライ機構（3回、エクスポネンシャルバックオフ）
+- 鍵をローテーションする際は、新たな鍵情報をSecrets Managerに登録し直せば良い
+  - これまでの仕組みだとjarに埋め込まれていたので、再デプロイが必要だった
+
+### 3-4. コスト
+
+- 新規要素であるSecrets Managerのコスト試算
+
+#### Secrets Managerコスト定義
+
+- 1シークレットあたり$0.4/month
+- $0.05/10kリクエスト
+
+#### 本番のリクエスト数
+
+- 約6kリクエスト / day
+
+---
+
+- 上記を前提として計算すると *`$1.3 / month`*
+  - (`6000 call / day` * `30 day` * `$0.05 / 10000 call`) + `$0.4 / month`
+  - この程度なら問題なし
+
+### 3-5. 移行性
+
+- 移行作業自体はデプロイするだけ
+
+#### 切り戻し
+
+- リバートして再デプロイ
+
+#### 後方互換性
+
+- デプロイ後の新jarを利用するリクエスト(EMRのstep)から完全にキーペア認証のみになるため、考慮不要
 
 </details>
 
@@ -87,7 +121,7 @@ graph LR
 <details>
 <summary>クリックして展開/折りたたみ</summary>
 
-- デプロイ前に以下の対応が必要
+- デプロイ前に以下の対応が必要なので、インフラ依頼で事前に対応してもらう
   - AWS Secrets Managerに秘密鍵・パスフレーズ情報を登録
   - EMR用のIAMにAWS Secrets Managerの参照権限を付与
 
