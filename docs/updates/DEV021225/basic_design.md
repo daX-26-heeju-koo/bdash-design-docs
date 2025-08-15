@@ -38,10 +38,10 @@
 ### 1-4. アーキテクチャ構成図
 
 ```mermaid
-graph LR
-    EMR[EMR Cluster] --> SM[AWS Secrets Manager]
-    SM --> |秘密鍵取得| EMR
-    EMR --> |キーペア認証| SF[Snowflake]
+graph TD
+  EMR[EMR Cluster] --> SM[AWS Secrets Manager]
+  SM -->|"秘密鍵取得"| EMR
+  EMR -->|"キーペア認証"| SF[Snowflake]
 ```
 
 ### 1-5. データモデル図
@@ -55,7 +55,7 @@ graph LR
 <details>
 <summary>クリックして展開/折りたたみ</summary>
 
-[詳細設計](/docs/updates/DEV021225/backend_batch_1_fmt.md)
+[詳細設計](/docs/updates/DEV021225/backend_batch_1.md)
 
 </details>
 
