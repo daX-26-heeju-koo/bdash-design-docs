@@ -20,10 +20,19 @@
 
 ### 1-2. 対応内容
 
-- レコメンドアプリにおけるSnowflakeへのアクセス時に鍵認証を行えるようにする
+#### ASIS
+
+- レコメンドにおけるSnowflakeへのアクセス時はID/password認証を行なっていた
+- 特にEMRでは、CircleCIでのEMR用のjarビルド時に、CircleCI環境変数に登録された情報を取得し、jarに埋め込んでいた
+
+#### TOBE
+
+- レコメンドにおけるSnowflakeへのアクセス時に鍵認証を行えるようにする
   - 特に、これまで実績のないkirby-recommend-calc4th(scala)によるEMRからのアクセスについての設計を記載する
+  - 他アプリではansibleがデプロイ時にEC2に秘密鍵を配布し、それを利用するように対応していたが、EMRではそれができない
 - AWS Secrets Managerを使用して秘密鍵を管理
-- 既存のパスワード認証からRSAキーペア認証へ移行
+  - EMRからSwowflake接続時にSecrets Managerから秘密鍵を取得
+- Snowflakeへの認証をRSAキーペア認証へ変更
 
 ### 1-3. 改修概要
 
@@ -55,7 +64,7 @@ graph TD
 <details>
 <summary>クリックして展開/折りたたみ</summary>
 
-[詳細設計](/docs/updates/DEV021225/backend_batch_1.md)
+[詳細設計](backend_batch_1.md)
 
 </details>
 
