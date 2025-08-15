@@ -1,4 +1,9 @@
 {
+  "name": "bdash-design-docs",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Design docs for b->dash, built with VitePress.",
   "devDependencies": {
     "@types/node": "^24.0.13",
     "mermaid": "^11.9.0",
