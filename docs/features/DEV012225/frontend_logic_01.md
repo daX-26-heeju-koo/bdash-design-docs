@@ -179,13 +179,13 @@ function updateHandleElement(handleEl, direction, level) {
 ### 2-3. 変更内容
 
 **変更対象ファイルや処理の役割**
-全IF挿入エリアの階層レベル更新と3階層チェック機能
+全IF挿入エリアの階層レベル更新機能
 
 **変更箇所（リポジトリ名/ファイルパス）**
-zelda-action4th/app/javascript/src/composables/if_insert/replacer.js（更新・チェック関数）
+zelda-action4th/app/javascript/src/composables/if_insert/replacer.js（更新関数）
 
 **変更前**
-階層チェック機能なし
+階層更新機能なし
 
 **変更後**
 ```javascript
@@ -217,33 +217,141 @@ function updateAllHierarchyLevels(tinymce) {
     }
   });
 }
-
-/**
- * 3階層以上のareaが存在するかどうかをチェックする(設定前のチェックなので3を含む)
- */
-function hasAreaAtThirdLevelOrAbove(tinymce) {
-  const selection = tinymce.selection;
-  const selectedNode = selection.getNode();
-
-  // 選択範囲の親要素から上に向かってif-insert-areaの数を数える
-  let currentNode = selectedNode;
-  let levelCount = 0;
-
-  while (currentNode && currentNode !== tinymce.getBody()) {
-    // if-insert-areaクラスを持つ要素かチェック
-    if (currentNode.classList && currentNode.classList.contains('element-text-if-insert-area')) {
-      levelCount++;
-    }
-    currentNode = currentNode.parentNode;
-  }
-
-  return levelCount >= 3;
-}
 ```
 
 ---
 
 ### 2-4. 変更内容
+
+**変更対象ファイルや処理の役割**
+IF挿入のバリデーション強化とエラーハンドリング機能の追加
+
+**変更箇所（リポジトリ名/ファイルパス）**
+zelda-action4th/app/javascript/src/composables/if_insert/replacer.js
+
+**変更前**
+```javascript
+// 基本的なパーツ正規表現チェックのみ
+function createIfInsertArea(params) {
+  if (partsRegex.test(content)) {
+    tinymce.selection.collapse();
+    return;
+  }
+  // 基本的なパーツチェックのみ
+}
+```
+
+**変更後**
+```javascript
+// エラーモーダルとi18n機能の追加
+import { useErrorModalStore } from '@composables/common/error_modal';
+import useTranslation from '@composables/common/use_translation';
+
+export default function() {
+  const { showErrorModal, setModalSize, setErrorMessages, setLargeSubMessages, setSmallMessage } = useErrorModalStore();
+  const { $t } = useTranslation();
+
+  // 3階層制限チェック関数
+  function hasAreaAtThirdLevelOrAbove(tinymce) {
+    const selection = tinymce.selection;
+    const selectedNode = selection.getNode();
+
+    // 1. 選択範囲の親要素から上に向かってif-insert-areaの数を数える
+    let currentNode = selectedNode;
+    let parentLevelCount = 0;
+    while (currentNode && currentNode !== tinymce.getBody()) {
+      if (currentNode.classList && currentNode.classList.contains('element-text-if-insert-area')) {
+        parentLevelCount++;
+      }
+      currentNode = currentNode.parentNode;
+    }
+
+    // 2. 選択範囲内のarea要素の最大ネストレベルを数える
+    let maxChildLevelCount = 0;
+    const selectedContent = selection.getContent();
+    const tempDiv = tinymce.getDoc().createElement('div');
+    tempDiv.innerHTML = selectedContent;
+    const areaElements = tempDiv.querySelectorAll('.element-text-if-insert-area');
+
+    areaElements.forEach(area => {
+      let levelCount = 1;
+      let checkNode = area.parentNode;
+      while (checkNode && checkNode !== tempDiv) {
+        if (checkNode.classList && checkNode.classList.contains('element-text-if-insert-area')) {
+          levelCount++;
+        }
+        checkNode = checkNode.parentNode;
+      }
+      maxChildLevelCount = Math.max(maxChildLevelCount, levelCount);
+    });
+
+    return parentLevelCount + maxChildLevelCount >= 3;
+  }
+
+  // 跨ぎチェック関数
+  function isValidContentForIfInsert(content) {
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = content;
+    const areas = tempDiv.querySelectorAll(areaClass);
+    
+    if (areas.length === 0) {
+      return true;
+    }
+
+    for (const area of areas) {
+      if (!isValidIfInsertArea(area)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // 強化されたcreateIfInsertArea関数
+  function createIfInsertArea(params) {
+    // 選択範囲内に不完全なIF挿入エリアがないかチェック(跨ぎチェック)
+    if (!isValidContentForIfInsert(content)) {
+      showBridgeAreaErrorModal();
+      tinymce.selection.collapse();
+      return;
+    }
+
+    // 3階層以上のareaが存在しないかチェック(設定前のチェックなので3を含む)
+    if (hasAreaAtThirdLevelOrAbove(tinymce)) {
+      showOverThreeLevelsErrorModal();
+      tinymce.selection.collapse();
+      return;
+    }
+    // 処理続行...
+  }
+
+  // エラーモーダル表示関数
+  function showBridgeAreaErrorModal() {
+    setModalSize('md');
+    setSmallMessage();
+    setErrorMessages([$t('common.modal.error.message.invalid_if_insert_area.bridge_area.message')]);
+    showErrorModal();
+  }
+
+  function showOverThreeLevelsErrorModal() {
+    setModalSize('sm');
+    setSmallMessage();
+    setErrorMessages([$t('common.modal.error.message.invalid_if_insert_area.over_three_levels.message')]);
+    setLargeSubMessages([$t('common.modal.error.message.invalid_if_insert_area.over_three_levels.sub_message')]);
+    showErrorModal();
+  }
+}
+```
+
+**バリデーション強化内容**
+1. **跨ぎチェック**: `isValidContentForIfInsert()`で選択範囲内のIF挿入エリアの構造整合性を検証
+2. **3階層制限チェック**: `hasAreaAtThirdLevelOrAbove()`で階層制限を事前に検証  
+3. **詳細エラーハンドリング**: 跨ぎエラーと階層制限エラーで異なるモーダル表示
+4. **多言語対応**: i18n機能を使用してエラーメッセージを国際化対応
+5. **選択状態制御**: エラー時は`tinymce.selection.collapse()`で選択状態をリセット
+
+---
+
+### 2-5. 変更内容
 
 **変更対象ファイルや処理の役割**
 階層レベル別のアイコン表示スタイル定義
@@ -320,7 +428,7 @@ zelda-action4th/app/javascript/src/pages/mails/contents/Editor/Html/GuiEditorBod
 
 ---
 
-### 2-5. 変更内容
+### 2-6. 変更内容
 
 **変更対象ファイルや処理の役割**
 サイドパネルの再帰的階層表示コンポーネント
@@ -393,55 +501,6 @@ export default defineComponent({
   }
 });
 </script>
-```
-
----
-
-### 2-6. 変更内容
-
-**変更対象ファイルや処理の役割**
-エラーモーダルとi18n対応のimport追加
-
-**変更箇所（リポジトリ名/ファイルパス）**
-zelda-action4th/app/javascript/src/composables/if_insert/replacer.js（import文）
-
-**変更前**
-```javascript
-import dayjs from 'dayjs';
-import { useNamespacedGetters, useNamespacedMutations } from 'vuex-composition-helpers';
-```
-
-**変更後**
-```javascript
-import dayjs from 'dayjs';
-import { useNamespacedGetters, useNamespacedMutations } from 'vuex-composition-helpers';
-import { useErrorModalStore } from '@composables/common/error_modal';
-import useTranslation from '@composables/common/use_translation';
-```
-
----
-
-### 2-7. 変更内容
-
-**変更対象ファイルや処理の役割**
-エラーモーダルとi18n機能の使用宣言
-
-**変更箇所（リポジトリ名/ファイルパス）**
-zelda-action4th/app/javascript/src/composables/if_insert/replacer.js（関数内部）
-
-**変更前**
-エラーハンドリングなし
-
-**変更後**
-```javascript
-export default function() {
-  // ... existing code ...
-  
-  const { showErrorModal, setModalSize, setErrorMessages, setLargeSubMessages, setSmallMessage } = useErrorModalStore();
-  const { $t } = useTranslation();
-
-  // ... rest of the functions ...
-}
 ```
 
 ---
