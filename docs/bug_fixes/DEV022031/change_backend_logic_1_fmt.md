@@ -23,7 +23,7 @@ delivery_pagesテーブルとのOUTER JOINを行う際、reception_idの一致�
 
 **変更後**
 <!-- ここに変更後の内容を記載 -->
-delivery_pagesテーブルとのOUTER JOINを行う際、reception_idの一致条件に加えて、deleted_at is nullの条件を追加し、論理削除されていないレコードのみを結合対象とする。
+delivery_pagesテーブルとのINNER JOINを行う際、reception_idの一致条件に加えて、deleted_at is nullの条件をJOIN条件に追加し、論理削除されていないレコードのみを結合対象とする。また、OUTER JOINからINNER JOINに変更することで、配信先URL設定が存在しない（または削除済みの）Web接客データは検索結果から除外される。
 
 ---
 
