@@ -30,8 +30,8 @@
 - レコメンドにおけるSnowflakeへのアクセス時に鍵認証を行えるようにする
   - 特に、これまで実績のないkirby-recommend-calc4th(scala)によるEMRからのアクセスについての設計を記載する
   - 他アプリではansibleがデプロイ時にEC2に秘密鍵を配布し、それを利用するように対応していたが、EMRではそれができない
-- AWS Secrets Managerを使用して秘密鍵を管理
-  - EMRからSwowflake接続時にSecrets Managerから秘密鍵を取得
+- AWS SSM(Parameter Store)を使用して秘密鍵を管理
+  - EMRからSwowflake接続時にSSMから秘密鍵を取得
 - Snowflakeへの認証をRSAキーペア認証へ変更
 
 ### 1-3. 改修概要
@@ -41,14 +41,14 @@
   - Snowflake接続オプションの変更（パスワード → PEM秘密鍵）
   - キャッシュ機構による最適化
 - AWS
-  - Secrets Managerに秘密鍵とパスフレーズを格納
-  - EMRからSecrets Managerへのアクセス権限設定
+  - SSMに秘密鍵とパスフレーズを格納
+  - EMRからSSMへのアクセス権限設定(元からEMRのIAMに設定済み)
 
 ### 1-4. アーキテクチャ構成図
 
 ```mermaid
 graph TD
-  EMR[EMR Cluster] --> SM[AWS Secrets Manager]
+  EMR[EMR Cluster] --> SM[AWS SSM]
   SM -->|"秘密鍵取得"| EMR
   EMR -->|"キーペア認証"| SF[Snowflake]
 ```
@@ -75,12 +75,12 @@ graph TD
 
 ### 3-1. パフォーマンス
 
-- Snowflakeアクセス前にAWS secrets managerから秘密鍵を取得するようになるが、問題になるようなパフォーマンス劣化が発生するものではない。
-  - 同一JVMプロセス内で秘密鍵をキャッシュすることで、プロセスでSecrets Managerへのアクセスは1回だけになるようにする
+- Snowflakeアクセス前にAWS SSMから秘密鍵を取得するようになるが、問題になるようなパフォーマンス劣化が発生するものではない。
+  - 同一JVMプロセス内で秘密鍵をキャッシュすることで、プロセスでSSMへのアクセスは1回だけになるようにする
 
 ### 3-2. セキュリティ
 
-- AWS Secrets Managerを利用することで秘密鍵を保護する
+- AWS SSMを利用することで秘密鍵を保護する
   - jarやCircleCIには鍵情報は残さない
   - IAMロールベースのアクセス制御
 - これまではビルドされたjarにpasswordが埋め込まれてしまっていた
@@ -88,27 +88,27 @@ graph TD
 ### 3-3. 可用性
 
 - エラーハンドリング
-  - Secrets ManagerへのアクセスでAWS SDK標準のリトライ機構（3回、エクスポネンシャルバックオフ）
-- 鍵をローテーションする際は、新たな鍵情報をSecrets Managerに登録し直せば良い
+  - SSMへのアクセスでAWS SDK標準のリトライ機構（3回、エクスポネンシャルバックオフ）
+- 鍵をローテーションする際は、新たな鍵情報をSSMに登録し直せば良い
   - これまでの仕組みだとjarに埋め込まれていたので、再デプロイが必要だった
 
 ### 3-4. コスト
 
-- 新規要素であるSecrets Managerのコスト試算
+- 新規要素であるSSMのコスト試算
 
-#### Secrets Managerコスト定義
+#### SSMコスト定義
 
-- 1シークレットあたり$0.4/month
-- $0.05/10kリクエスト
+- AWSのデフォルトのKMSキーならば、リクエスト課金のみ
+- $0.03/10kリクエスト
 
 #### 本番のリクエスト数
 
-- 約6kリクエスト / day
+- 約6k EMR steps / day = 12k リクエスト / day
 
 ---
 
-- 上記を前提として計算すると *`$1.3 / month`*
-  - (`6000 call / day` * `30 day` * `$0.05 / 10000 call`) + `$0.4 / month`
+- 上記を前提として計算すると *`$1.08 / month`*
+  - (`12000 call / day` * `30 day` * `$0.03 / 10000 call`)
   - この程度なら問題なし
 
 ### 3-5. 移行性
@@ -131,8 +131,9 @@ graph TD
 <summary>クリックして展開/折りたたみ</summary>
 
 - デプロイ前に以下の対応が必要なので、インフラ依頼で事前に対応してもらう
-  - AWS Secrets Managerに秘密鍵・パスフレーズ情報を登録
-  - EMR用のIAMにAWS Secrets Managerの参照権限を付与
+  - AWS SSMに秘密鍵・パスフレーズ情報を登録
+  - ※AWS SSMの参照権限は追加不要
+    - EMR用のIAMになぜか元から設定されていた
 
 </details>
 
@@ -188,8 +189,8 @@ graph TD
 **対応要否** 要
 
 **対応内容/理由**
-- AWS Secrets Manager APIを新規使用
-  - GetSecretValueを使用
+- AWS SSM APIを新規使用
+  - GetParametersを使用
   - AWS SDKのデフォルトリトライ機構（3回、エクスポネンシャルバックオフ）を利用
   - タイムアウト設定はAWS SDKデフォルト値を使用
 

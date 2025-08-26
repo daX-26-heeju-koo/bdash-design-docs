@@ -29,12 +29,12 @@ AWS Secrets Managerに格納された秘密鍵とパスフレーズを取得し�
 
 - **リポジトリ名/ファイルパス**: kirby-recommend-calc4th/src/main/scala/com/fsbdash4/recommend/processing/common/SnowflakeKeyPairAuth.scala
 - **ビジネスロジック**:
-  - AWS Secrets Managerから秘密鍵とパスフレーズを取得
+  - AWS Parameter Store(SSM)から秘密鍵とパスフレーズを取得
   - PKCS#8形式の暗号化秘密鍵を復号化
   - Snowflake Spark Connector用にBase64形式に変換（PEMヘッダー除去）
   - ConcurrentHashMapによりキャッシュ管理
 - **外部アクセス**:
-  - AWS Secrets Manager API（GetSecretValue）
+  - AWS Parameter Store(SSM) API（GetParameters）
   - Bouncy Castleライブラリによる暗号処理
 
 ### 3-3. 設定ファイル
@@ -50,8 +50,7 @@ AWS Secrets Managerに格納された秘密鍵とパスフレーズを取得し�
 - **処理内容**:
   - 依存ライブラリの追加
     - Bouncy Castle (bcprov-jdk18on, bcpkix-jdk18on) 1.81
-    - AWS SDK Secrets Manager 1.12.788
-    - Gson 2.10.1
+    - aws-java-sdk-ssm 1.12.720
 
 ### 3-5. テストクラス（新規作成）
 
@@ -74,8 +73,8 @@ AWS Secrets Managerに格納された秘密鍵とパスフレーズを取得し�
   不要
 
 - **理由 / 対応内容**
-  - **キャッシュ機構の実装**: ConcurrentHashMapを使用して、同一JVMプロセス内で秘密鍵をメモリキャッシュ。初回アクセス時のみAWS Secrets Managerにアクセスし、以降はキャッシュから取得
-  - **遅延初期化**: Snowflakeを初めてアクセスするタイミングでSecrets Managerへアクセスする
+  - **キャッシュ機構の実装**: ConcurrentHashMapを使用して、同一JVMプロセス内で秘密鍵をメモリキャッシュ。初回アクセス時のみSSMにアクセスし、以降はキャッシュから取得
+  - **遅延初期化**: StepでSnowflakeを初めてアクセスするタイミングでSSMへアクセスする
   - **メモリ使用量**: キャッシュデータは秘密鍵とパスフレーズのみで数KB程度。JVMプロセス終了時に自動解放
 
 ### 4-2. 権限
@@ -87,9 +86,8 @@ AWS Secrets Managerに格納された秘密鍵とパスフレーズを取得し�
   - ネットワークタブで見えては行けない情報が見えていないか？
 
 - **検討要否**
-  要
+  不要
 
 - **理由 / 対応内容**
-  - EMRにSecrets Managerへのアクセス権限の追加が必要
-  - **IAMロール権限**: EMR実行ロールにSecrets Manager読み取り権限（secretsmanager:GetSecretValue）を付与
-  - **秘密鍵の保護**: AWS Secrets Managerで暗号化保存、IAMによるアクセス制御
+  - EMRでSSMへのアクセス権限が必要になるが、なぜか元からEMR用のIAMに権限付与されていた
+  - **秘密鍵の保護**: SSMで暗号化保存、IAMによるアクセス制御
