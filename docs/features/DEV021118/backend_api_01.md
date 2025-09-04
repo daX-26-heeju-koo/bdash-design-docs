@@ -222,8 +222,12 @@ flowchart TD
     - operatable_scenariosからproc_status: :runningのレコードを取得
     - scenario_schedulesをaccount_id、scenario_idでグループ化
       - ※scenario_schedulesテーブルの仕様により、過去1週間〜未来1ヶ月以内のデータを表示
-    - 各グループの最初のレコード（親レコード）のscheduled_timeでソート
-    - 子スケジュールは最大10件まで取得
+    - 全て親子形式でレコード表示（単発配信の場合も親子構造）
+    - 親レコード間のソート：各グループの最初のレコード（未配信の最古）のscheduled_timeでソート
+    - 子レコード間のソート：scheduled_time昇順で表示（最大10件まで取得）
+    - アコーディオンの開閉状態による表示制御（フロントエンド側で実装）：
+      - 閉じている場合：未配信の最古の配信予約を親レコードに表示
+      - 開いている場合：親レコードには配信予約を表示せず、子レコードの一番上に未配信の最古の配信予約を表示
     - disabled_reasonの設定（stop_restricted/line_richmenu）
     - array_filter_serviceでフィルタリング適用
   - fetch_unscheduled_scenarios（プライベートメソッド）: 未スケジュールシナリオの取得
