@@ -80,6 +80,66 @@
 - detailsはステータス優先度順にソート（failed → ready → processing → success）
 - 履歴全体は作成日時の降順（最新が最初）
 
+### 2-3. エラーパターン
+
+配信再開/停止処理で発生する可能性のあるエラーコード：
+
+| エラーコード | 説明 | 発生条件 |
+| --- | --- | --- |
+| ACTION_E_000024 | 本配信設定がb→dash上で削除された | 対象のシナリオが削除されている場合 |
+| ACTION_E_000025 | 本配信設定がb→dash上でアーカイブされた | 対象のシナリオがアーカイブされている場合 |
+| ACTION_E_000026 | 本配信設定がb→dash上で運用終了された | 対象のシナリオが運用終了している場合 |
+| ACTION_E_000027 | 本配信設定がb→dash上で運用停止された | 既に運用停止状態のシナリオを停止しようとした場合 |
+| ACTION_E_000028 | 本配信設定がb→dash上で運用開始された | 既に運用中のシナリオを開始しようとした場合 |
+| ACTION_E_000029 | 運用期間設定が不正 | シナリオの運用期間設定に問題がある場合 |
+| ACTION_E_000030 | その他エラーが発生した | 上記以外の理由で処理が失敗した場合（DB接続エラー、タイムアウト等） |
+
+**エラー時のレスポンス例**:
+```json
+{
+  "histories": [
+    {
+      "id": 125,
+      "changed_at": "2024-01-20T11:00:00+09:00",
+      "changed_by": "管理者B",
+      "target_status": "running",
+      "details": [
+        {
+          "id": 125,
+          "account_id": "1003",
+          "account_name": "テストアカウント3",
+          "scenario_id": 3001,
+          "scenario_name": "削除済みキャンペーン",
+          "status": "failed",
+          "campaign_type": "scenario",
+          "error_code": "ACTION_E_000024"
+        },
+        {
+          "id": 126,
+          "account_id": "1004",
+          "account_name": "テストアカウント4",
+          "scenario_id": 3002,
+          "scenario_name": "アーカイブ済みメール",
+          "status": "failed",
+          "campaign_type": "mail",
+          "error_code": "ACTION_E_000025"
+        },
+        {
+          "id": 127,
+          "account_id": "1005",
+          "account_name": "テストアカウント5",
+          "scenario_id": 3003,
+          "scenario_name": "既に運用中のシナリオ",
+          "status": "failed",
+          "campaign_type": "scenario",
+          "error_code": "ACTION_E_000028"
+        }
+      ]
+    }
+  ]
+}
+```
+
 ## 3. 内部処理仕様
 
 ### 3-1. Controller
