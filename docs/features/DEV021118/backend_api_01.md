@@ -19,7 +19,14 @@
   - **sort_condition[direction]**: ソート順序（昇順：asc、降順：desc）
   - **filters[account_id]**: アカウントIDでのフィルタリング
   - **filters[account_name]**: アカウント名での部分一致検索
-  - **filters[app_name]**: アプリ名での部分一致検索
+  - **filters[app_name]**: アプリ名でのフィルタリング
+    - ※以下の選択肢から絞り込み条件を選択できる：
+      - メール/MA
+      - シナリオ
+      - SMS配信
+      - Push通知
+      - LINE連携
+      - LINE連携（リッチメニュー）
   - **filters[scenario_name]**: シナリオ名での部分一致検索
   - **filters[scheduled_time][from]**: 配信開始日時の範囲指定開始日（scheduledタブのみ使用可能）
   - **filters[scheduled_time][to]**: 配信開始日時の範囲指定終了日（scheduledタブのみ使用可能）
