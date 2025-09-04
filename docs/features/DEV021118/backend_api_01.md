@@ -43,7 +43,7 @@
       "app_name": "mail",
       "scenario_id": 2001,
       "scenario_name": "新規会員向けウェルカムメール",
-      "disabled_reason": "", // 「stop_restricted」「line_richmenu」「start_restricted」または空文字
+      "disabled_reason": "", // 非活性理由：「stop_restricted」「line_richmenu」「start_restricted」または空文字
       
       // scheduledタブ専用フィールド
       "schedules": [
@@ -76,6 +76,20 @@
 | schedules | ○ | 空配列 | 空配列 |
 | stopped_at | - | - | ○ |
 | stopped_by | - | - | ○ |
+
+#### disabled_reasonの詳細
+
+| 値 | 説明 | 表示タブ | UI表示 |
+|---|---|---|---|
+| 空文字 | 制限なし | 全タブ | チェックボックス活性 |
+| stop_restricted | 停止制限アカウント | scheduled/unscheduled | チェックボックス非活性＋ツールチップ「このアカウントは配信停止が制限されています」 |
+| line_richmenu | LINEリッチメニュー配信 | scheduled/unscheduled | チェックボックス非活性＋ツールチップ「LINEリッチメニューの配信設定は停止/再開できません」 |
+| start_restricted | 再開制限アカウント | stopped | チェックボックス非活性＋ツールチップ「このアカウントは配信再開が制限されています」 |
+
+**備考**:
+- LINEリッチメニューの配信設定（campaign_type: line_richmenu）は、配信停止/再開の操作対象外
+- 制限アカウントはAdmin4th::Sys::AccountSettingテーブルで管理
+- フロントエンド側でdisabled_reasonに基づいてチェックボックスの活性/非活性とツールチップを制御
 
 ### 2-3. エラーレスポンス
 
