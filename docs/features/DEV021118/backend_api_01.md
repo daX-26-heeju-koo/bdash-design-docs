@@ -214,6 +214,7 @@ flowchart TD
   - fetch_scheduled_scenarios（プライベートメソッド）: スケジュール済みシナリオの取得
     - operatable_scenariosからproc_status: :runningのレコードを取得
     - scenario_schedulesをaccount_id、scenario_idでグループ化
+      - ※scenario_schedulesテーブルの仕様により、過去1週間〜未来1ヶ月以内のデータを表示
     - 各グループの最初のレコード（親レコード）のscheduled_timeでソート
     - 子スケジュールは最大10件まで取得
     - disabled_reasonの設定（stop_restricted/line_richmenu）
