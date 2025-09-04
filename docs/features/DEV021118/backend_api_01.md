@@ -222,6 +222,7 @@ flowchart TD
   - fetch_unscheduled_scenarios（プライベートメソッド）: 未スケジュールシナリオの取得
     - operatable_scenariosからproc_status: :runningのレコードを取得
     - scenario_schedulesに存在しないシナリオのみ抽出
+    - operatable_scenariosテーブルから直接取得するため、親レコード（account_id + scenario_idの組み合わせごとに1レコード）のみが表示される
     - schedulesは空配列を設定
     - disabled_reasonの設定
     - array_filter_serviceでフィルタリング適用
