@@ -269,12 +269,12 @@
 ### 4-3. データ保持期間
 
 - **自動削除仕様**
-  - 3ヶ月前（90日前）より古いレコードを自動削除
-  - 削除処理は日次バッチで実行
+  - 最終更新から3ヶ月前より古いレコードを自動削除
+  - 削除処理は日次バッチで実行（ChangeScenarioStatus::CleanupUsecase ）
   - 件数による制限なし（3ヶ月経過したレコードは全て削除対象）
 
 - **削除対象テーブル**
   - change_scenario_status_tasksテーブル
 
 - **削除条件**
-  - created_at < CURRENT_DATE - INTERVAL 90 DAY
+  - updated_at < 3.months.ago
