@@ -6,7 +6,9 @@
 - 画面項目定義: 運用中配信の一覧表示（スケジュール済み/未設定のサブタブ）
 
 ### 1-2. 処理概要
-運用中の配信設定を表示するタブコンポーネント。スケジュール済みと未設定（即時・イベント）のサブタブを持ち、親子関係のある配信設定をネスト構造で表示する。
+運用中の配信設定を表示するタブコンポーネント。「処理予約がある配信」と「処理予約がない配信」のサブタブを持ち、親子関係のある配信設定をネスト構造で表示する。
+- 処理予約がある配信：scenario_schedulesにレコードが存在する配信
+- 処理予約がない配信：即時配信メール、イベントトリガーが1つ以上設定されたシナリオ、セグメント更新トリガーが設定されたセグメント配信（メール/SMS/LINE/Push通知）
 
 ## 2. コンポーネント設計
 
@@ -14,10 +16,9 @@
 ```
 Running.vue
 ├── SubTab部
-│   └── f-frame-tab-gray（スケジュール済み/未設定）
+│   └── f-frame-tab-gray（処理予約がある配信/処理予約がない配信）
 ├── Table部
-│   ├── DxNestedCellTable（スケジュール済み用）
-│   └── DxNestedCellTable（未設定用）
+│   └── DxNestedCellTable（両タブ共通）
 └── Filter部
     └── FilterPopover.vue（各カラムのフィルタ）
 ```
@@ -43,7 +44,7 @@ graph TD
   2. 対応するデータの表示切り替え
   3. テーブルヘッダーの更新
   4. フィルタ条件のリセット（必要に応じて）
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Running.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Running.vue
 
 #### 2. テーブルデータ表示処理
 - **コンポーネント名**: Running.vue
@@ -53,7 +54,7 @@ graph TD
   2. 親子関係のあるデータ構造に整形
   3. DxNestedCellTableへのデータバインディング
   4. ソート状態の復元
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Running.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Running.vue
 
 #### 3. チェックボックス選択処理
 - **コンポーネント名**: Running.vue
@@ -62,7 +63,7 @@ graph TD
   1. 選択された親レコードと子レコードのID収集
   2. 親コンポーネント（Index.vue）へのイベント発行
   3. 選択状態の管理
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Running.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Running.vue
 
 #### 4. ソート処理
 - **コンポーネント名**: Running.vue
@@ -72,7 +73,7 @@ graph TD
   2. ソート順序の切り替え（asc/desc）
   3. APIへのソート条件付きリクエスト
   4. データの再取得と表示更新
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Running.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Running.vue
 
 #### 5. フィルタリング処理
 - **コンポーネント名**: Running.vue
@@ -82,7 +83,7 @@ graph TD
   2. list.jsストアのフィルタ状態更新
   3. APIへのフィルタ条件付きリクエスト
   4. フィルタ適用状態の視覚的フィードバック
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Running.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Running.vue
 
 #### 6. 無限スクロール処理
 - **コンポーネント名**: Running.vue
@@ -92,7 +93,7 @@ graph TD
   2. ローディング状態の表示
   3. 追加データの取得
   4. 既存データへの追加
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Running.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Running.vue
 
 #### 7. 詳細表示処理
 - **コンポーネント名**: Running.vue
@@ -100,7 +101,7 @@ graph TD
 - **処理内容**:
   1. 配信設定IDと配信タイプの取得
   2. 親コンポーネントへのshow-detailイベント発行
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Running.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Running.vue
 
 ## 3. データバインディング
 
@@ -111,9 +112,9 @@ graph TD
   - 説明: データ取得中のローディング状態を親コンポーネントから受け取る。スピナーやローディング表示の制御に使用。
 
 ### 3-2. Data
-- **currentSubTab**: 現在選択されているサブタブの状態を管理（初期値: 'scheduled'）
-  - 'scheduled': スケジュール済みタブ
-  - 'unscheduled': 未設定タブ
+- **currentScheduledTab**: 現在選択されているサブタブの状態を管理（初期値: 'scheduled'）
+  - 'scheduled': 処理予約がある配信タブ
+  - 'unscheduled': 処理予約がない配信タブ
 - **sortColumn**: ソート対象のカラム名を保持（初期値: 'scheduled_time'）
 - **sortOrder**: ソート順序を管理（初期値: 'asc'）
   - 'asc': 昇順

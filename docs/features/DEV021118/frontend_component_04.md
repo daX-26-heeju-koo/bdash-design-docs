@@ -1,4 +1,4 @@
-# 【詳細設計書】配信詳細モーダルコンポーネント（DeliveryDetailModal.vue）
+# 【詳細設計書】シナリオ詳細モーダルコンポーネント（ScenarioDetailModal.vue）
 
 ## 1. 概要
 ### 1-1. インプット情報
@@ -12,7 +12,7 @@
 
 ### 2-1. 構成図
 ```
-DeliveryDetailModal.vue
+ScenarioDetailModal.vue
 ├── Modal部
 │   └── browseback-modal（モーダル基底）
 ├── Header部
@@ -30,7 +30,7 @@ DeliveryDetailModal.vue
 ### 2-2. 関係図
 ```mermaid
 graph TD
-    A[DeliveryDetailModal.vue] --> B[browseback-modal]
+    A[ScenarioDetailModal.vue] --> B[browseback-modal]
     A --> C[API通信]
     A --> D[f-loading]
     A --> E[f-empty-state]
@@ -40,57 +40,57 @@ graph TD
 ### 2-3. 処理内容
 
 #### 1. モーダル表示処理
-- **コンポーネント名**: DeliveryDetailModal.vue
+- **コンポーネント名**: ScenarioDetailModal.vue
 - **トリガー**: showプロパティの変更
 - **処理内容**:
   1. モーダルの表示アニメーション
   2. 配信詳細データの取得
   3. ローディング表示
   4. データの表示
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/DeliveryDetailModal.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/ScenarioDetailModal.vue
 
 #### 2. 配信詳細データ取得処理
-- **コンポーネント名**: DeliveryDetailModal.vue
+- **コンポーネント名**: ScenarioDetailModal.vue
 - **トリガー**: モーダル表示時
 - **処理内容**:
   1. 配信タイプとIDから適切なAPIエンドポイントを決定
   2. 配信詳細APIの呼び出し
   3. レスポンスデータの整形
   4. エラーハンドリング
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/DeliveryDetailModal.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/ScenarioDetailModal.vue
 
 #### 3. 基本情報表示処理
-- **コンポーネント名**: DeliveryDetailModal.vue
+- **コンポーネント名**: ScenarioDetailModal.vue
 - **トリガー**: データ取得完了時
 - **処理内容**:
   1. アカウント情報の表示
   2. 配信設定名・タイプの表示
   3. ステータス情報の表示（アイコン付き）
   4. 作成日時・更新日時の表示
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/DeliveryDetailModal.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/ScenarioDetailModal.vue
 
 #### 4. スケジュール情報表示処理
-- **コンポーネント名**: DeliveryDetailModal.vue
+- **コンポーネント名**: ScenarioDetailModal.vue
 - **トリガー**: データ取得完了時（スケジュール済み配信のみ）
 - **処理内容**:
   1. 配信スケジュールタイプの表示（定期/一回）
   2. 配信頻度の表示（日次/週次/月次）
   3. 配信時刻の表示
   4. 次回実行予定時刻の計算と表示
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/DeliveryDetailModal.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/ScenarioDetailModal.vue
 
 #### 5. タスク構成表示処理
-- **コンポーネント名**: DeliveryDetailModal.vue
+- **コンポーネント名**: ScenarioDetailModal.vue
 - **トリガー**: データ取得完了時
 - **処理内容**:
   1. 親タスクの情報表示
   2. 子タスクのツリー表示
   3. 各タスクの実行順序表示
   4. タスクタイプのアイコン表示
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/DeliveryDetailModal.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/ScenarioDetailModal.vue
 
 #### 6. 実行履歴表示処理
-- **コンポーネント名**: DeliveryDetailModal.vue
+- **コンポーネント名**: ScenarioDetailModal.vue
 - **トリガー**: データ取得完了時、「もっと見る」ボタンクリック
 - **処理内容**:
   1. 実行履歴の一覧表示
@@ -98,7 +98,7 @@ graph TD
   3. 実行時間・対象件数の表示
   4. エラー詳細の展開表示
   5. ページネーション処理
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/DeliveryDetailModal.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/ScenarioDetailModal.vue
 
 ## 3. データバインディング
 
@@ -108,12 +108,12 @@ graph TD
   - 必須: true
   - 説明: モーダルの表示/非表示を制御するフラグ
 
-- **deliveryId**: 
+- **scenarioId**: 
   - 型: StringまたはNumber
   - 必須: true
   - 説明: 詳細を表示する配信設定のID
 
-- **deliveryType**: 
+- **scenarioType**: 
   - 型: String
   - 必須: true
   - 許可値: 'scheduled', 'unscheduled', 'stopped'
@@ -121,7 +121,7 @@ graph TD
 
 ### 3-2. Data
 - **isLoading**: データ取得中のローディング状態を管理（初期値: false）
-- **deliveryDetail**: 配信設定の詳細情報を格納（初期値: null）
+- **scenarioDetail**: 配信設定の詳細情報を格納（初期値: null）
 - **executionHistory**: 実行履歴の配列を格納（初期値: []）
 - **historyPage**: 実行履歴の現在のページ番号（初期値: 1）
 - **historyHasMore**: 追加の実行履歴が存在するかを管理（初期値: false）
@@ -130,7 +130,7 @@ graph TD
 
 ### 3-3. Computed
 - **modalTitle**: モーダルのタイトルを動的に生成
-  - deliveryDetailがない場合は「配信設定詳細」を返す
+  - scenarioDetailがない場合は「配信設定詳細」を返す
   - データがある場合はシナリオ名を含むタイトルを返す
 
 - **statusDisplay**: 現在のステータスに応じた表示情報を返す
@@ -147,9 +147,9 @@ graph TD
   - 各タスクタイプに応じたアイコンを付与
 
 ### 3-4. Methods
-- **fetchDeliveryDetail**: 配信詳細データを取得する非同期処理
+- **fetchScenarioDetail**: 配信詳細データを取得する非同期処理
   - ローディング状態をtrueに設定し、エラーをクリア
-  - deliveryTypeとdeliveryIdを使用してAPIエンドポイントを構築
+  - scenarioTypeとscenarioIdを使用してAPIエンドポイントを構築
   - 実行履歴を含めたデータを取得（最初の10件）
   - レスポンスデータを各プロパティに設定
   - エラー発生時はエラーメッセージを設定
@@ -190,7 +190,7 @@ graph TD
 
 ### 3-5. Watch
 - **show**: モーダルの表示状態を監視
-  - 新しい値がtrueかつdeliveryIdが存在する場合に、fetchDeliveryDetailメソッドを呼び出して配信詳細データを取得
+  - 新しい値がtrueかつscenarioIdが存在する場合に、fetchScenarioDetailメソッドを呼び出して配信詳細データを取得
   - これによりモーダルが開かれるたびに最新のデータを取得することを保証
 
 ## 4. イベント処理

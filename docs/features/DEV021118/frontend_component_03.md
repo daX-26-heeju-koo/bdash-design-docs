@@ -42,7 +42,7 @@ graph TD
   2. ステータスに応じたアイコン・ラベルの設定
   3. DxCellTableへのデータバインディング
   4. 権限に応じた操作可否の判定
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Stopped.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Stopped.vue
 
 #### 2. チェックボックス選択処理
 - **コンポーネント名**: Stopped.vue
@@ -52,7 +52,7 @@ graph TD
   2. ステータス変更制限の確認
   3. 親コンポーネント（Index.vue）へのイベント発行
   4. 一括操作可能な項目数の表示更新
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Stopped.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Stopped.vue
 
 #### 3. ソート処理
 - **コンポーネント名**: Stopped.vue
@@ -62,7 +62,7 @@ graph TD
   2. ソート順序の切り替え（asc/desc）
   3. APIへのソート条件付きリクエスト
   4. ソートアイコンの表示更新
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Stopped.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Stopped.vue
 
 #### 4. フィルタリング処理
 - **コンポーネント名**: Stopped.vue
@@ -72,7 +72,7 @@ graph TD
   2. 日付範囲フィルタの適用（停止日時）
   3. list.jsストアのフィルタ状態更新
   4. フィルタバッジの表示更新
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Stopped.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Stopped.vue
 
 #### 5. ステータス表示処理
 - **コンポーネント名**: Stopped.vue
@@ -82,7 +82,7 @@ graph TD
   2. ステータスラベルの日本語表示
   3. ツールチップでの詳細理由表示
   4. エラー停止の場合はエラー詳細の表示
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Stopped.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Stopped.vue
 
 #### 6. ページネーション処理
 - **コンポーネント名**: Stopped.vue
@@ -92,7 +92,7 @@ graph TD
   2. ローディング表示
   3. 追加データの取得
   4. スクロール位置の保持
-- **リポジトリ名/ファイルパス**: app/javascript/src/components/deliveries/tabs/Stopped.vue
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Stopped.vue
 
 ## 3. データバインディング
 
