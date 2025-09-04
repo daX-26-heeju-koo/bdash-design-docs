@@ -1,153 +1,207 @@
-## 1. 処理概要
-配信制御操作（配信設定の運用停止/再開）の履歴を取得し、管理画面に表示するためのAPIです。
-change_scenario_status_tasksテーブルから操作履歴を取得し、関連するアカウント情報や実行者情報と結合してレスポンスを返します。
+# 【バックエンド_API仕様書】配信制御操作履歴取得API
 
-## 2. IF設計
+## 1. 概要
+**機能名**: 配信制御操作履歴取得  
+**機能概要**: 配信設定の運用停止/再開操作の履歴を取得し、管理画面に表示するAPI
+
+## 2. API仕様
+
 ### 2-1. リクエスト
-- **HTTPメソッド**: `GET`
-- **エンドポイント**: `/api/v1/sys_admin/scenario_operation_histories`
-- **クエリパラメータ**
-  - `page`: ページ番号 (Integer, デフォルト: 1)
-  - `limit`: 1ページあたりの表示件数 (Integer, デフォルト: 50, 最大: 100)
-  - `status`: 処理ステータスでのソート (「処理失敗」→「処理前」→「処理中」→「処理成功」のソート)
-  - `sort_by`: ソート項目 (String, デフォルト: "status")
-  - `sort_order`: ソート順 (String, "asc" or "desc", デフォルト: "desc")
+
+**URL**: `/ajax/scenarios/histories`  
+**Method**: GET  
+**Authorization**: ログイン済みSysAdmin管理者
+
+**リクエストパラメータ**:
+| 項目名 | 型 | 必須 | 説明 |
+| --- | --- | --- | --- |
+| keyword | String | × | 検索キーワード（アカウントIDまたはシナリオ名での部分一致検索） |
 
 ### 2-2. レスポンス
-- 成功時
-  ```json
-  {
-    "histories": [
-      {
-        "account_id": 1001,                    // action DB: change_scenario_status_tasks.account_id
-        "account_name": "テストアカウント",      // auth DB: accounts.name
-        "app_name": "メール/MA",               // action DB: change_scenario_status_tasks.status
-        "scenario_id" // action DB: change_scenario_status_tasks.scenario_id
-        "scenario_name" // action DB: change_scenario_status_tasks.scenario_name
-        "error_message" // action DB: change_scenario_status_tasks.error_message
-        "status": "2",                           // action DB: change_scenario_status_tasks.status
-      }
-    ],
-    "pagination": {
-      "total_count": 150,
-      "total_pages": 3,
-      "current_page": 1,
-      "per_page": 50
-    }
-  }
-  ```
-- エラー発生時
-  - 認証エラーの場合
-    - エラーコード: `SYS_AUTH_001`
-    - レスポンスボディ
-    ```json
-    {
-      "code": "SYS_AUTH_001",
-      "message": "認証に失敗しました"
-    }
-    ```
-  - 権限エラーの場合
-    - エラーコード: `SYS_PERM_001`
-    - レスポンスボディ
-    ```json
-    {
-      "code": "SYS_PERM_001",
-      "message": "この機能へのアクセス権限がありません"
-    }
-    ```
-  - パラメータエラーの場合
-    - エラーコード: `SYS_PARAM_001`
-    - レスポンスボディ
-    ```json
-    {
-      "code": "SYS_PARAM_001",
-      "message": "不正なパラメータです"
-    }
-    ```
 
-## 3. モジュール設計
+**レスポンスフォーマット**: JSON
+
+**レスポンス項目**:
+| 項目名 | 型 | 必須 | 説明 |
+| --- | --- | --- | --- |
+| histories | Array | ○ | 履歴配列（sqs_message_idで集約済み） |
+| histories[].id | Integer | ○ | タスクID（グループの最初のタスクのID） |
+| histories[].changed_at | String | ○ | 操作実行日時 |
+| histories[].changed_by | String | ○ | 実行者名 |
+| histories[].target_status | String | ○ | 変更先ステータス（running/stopped） |
+| histories[].details | Array | ○ | 詳細情報配列（同一操作の全シナリオ） |
+| histories[].details[].id | Integer | ○ | 個別タスクID |
+| histories[].details[].account_id | String | ○ | アカウントID |
+| histories[].details[].account_name | String | ○ | アカウント名 |
+| histories[].details[].scenario_id | Integer | ○ | シナリオID |
+| histories[].details[].scenario_name | String | ○ | シナリオ名 |
+| histories[].details[].status | String | ○ | 処理ステータス（ready/processing/success/failed） |
+| histories[].details[].campaign_type | String | ○ | キャンペーンタイプ |
+| histories[].details[].error_code | String | ○ | エラーコード（エラー時のみ） |
+
+**レスポンス例**:
+```json
+{
+  "histories": [
+    {
+      "id": 123,
+      "changed_at": "2024-01-20T10:00:00+09:00",
+      "changed_by": "管理者A",
+      "target_status": "stopped",
+      "details": [
+        {
+          "id": 123,
+          "account_id": "1001",
+          "account_name": "テストアカウント",
+          "scenario_id": 2001,
+          "scenario_name": "新規会員向けウェルカムメール",
+          "status": "success",
+          "campaign_type": "mail",
+          "error_code": ""
+        },
+        {
+          "id": 124,
+          "account_id": "1002",
+          "account_name": "サンプルアカウント",
+          "scenario_id": 2002,
+          "scenario_name": "誕生日メール",
+          "status": "failed",
+          "campaign_type": "mail",
+          "error_code": "SCENARIO_NOT_FOUND"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**備考**:
+- 履歴はsqs_message_idで集約され、同一操作のタスクがグループ化される
+- detailsはステータス優先度順にソート（failed → ready → processing → success）
+- 履歴全体は作成日時の降順（最新が最初）
+
+## 3. 内部処理仕様
+
 ### 3-1. Controller
-- リポジトリ名/ファイルパス: `sysadmin4th/app/controllers/api/v1/sys_admin/scenario_operation_histories_controller.rb`
-- 権限制御
-  - ログイン必須
-  - 「配信設定管理」権限のread権限以上が必要
-- 処理内容
-  - パラメータの受け取りとバリデーション
-  - UseCaseの呼び出し
-  - レスポンスの生成
+- **リポジトリ名**: zelda-sysadmin4th
+- **ファイルパス**: app/controllers/ajax/scenarios_controller.rb
+- **クラス名**: Ajax::ScenariosController
+- **主な責務**
+  - リクエストの受付とUseCaseへの委譲
+  - レスポンスの返却
+- **メソッド**
+  - histories: 履歴取得処理
 
-### 3-2. Formオブジェクト
-- リポジトリ名/ファイルパス: `sysadmin4th/app/forms/api/v1/sys_admin/scenario_operation_histories/index_form.rb`
-- バリデーション
-  - page: 1以上の整数
-  - per_page: 1〜100の整数
-  - from_date, to_date: 有効な日時形式
-  - status: "0", "1", "2", "9"のいずれか（複数可）
-  - sort_by: "created_at", "updated_at", "account_name"のいずれか
-  - sort_order: "asc", "desc"のいずれか
-- 追加処理
-  - 日付パラメータのタイムゾーン変換
+### 3-2. UseCase
+- **リポジトリ名**: zelda-sysadmin4th
+- **ファイルパス**: app/usecases/scenarios/histories_usecase.rb
+- **クラス名**: Scenarios::HistoriesUsecase
+- **主な責務**
+  - タスクデータの取得とフィルタリング
+  - アカウント名、管理者名のマッピング
+  - ViewObjectへのデータ渡し
+- **メソッド**
+  - call: ユースケース実行
+  - filtered_tasks: キーワード検索によるフィルタリング
+  - account_name_map: Auth4th::Accountからアカウント名取得
+  - administrator_name_map: Admin4th::Sys::Administratorから管理者名取得
 
-### 3-3. UseCase
-- リポジトリ名/ファイルパス: `sysadmin4th/app/use_cases/sys_admin/scenario_operation_histories/index_use_case.rb`
-- ビジネスロジック
-  - フィルタリング条件の構築
-  - ページネーション処理
-  - ソート処理
-- データベース操作
-  - action DBのchange_scenario_status_tasksテーブルから履歴取得
-  - auth DBのaccountsテーブルからアカウント名取得
-  - sysadmin DBのsys_administratorsテーブルから実行者名取得
+### 3-3. Form
+- **リポジトリ名**: zelda-sysadmin4th
+- **ファイルパス**: app/forms/scenarios/histories_form.rb
+- **クラス名**: Scenarios::HistoriesForm
+- **主な責務**
+  - パラメータのバリデーション
+  - ListDisplayBaseFormを継承
+- **属性**
+  - keyword: 検索キーワード
 
-### 3-4. Service
-- リポジトリ名/ファイルパス: `sysadmin4th/app/services/sys_admin/scenario_operation_history_service.rb`
-- ビジネスロジック
-  - 複数DBからのデータ取得と結合
-  - ステータスのラベル変換
-- データベース操作
-  - 効率的なJOINクエリの実行
+### 3-4. ViewObject
+- **リポジトリ名**: zelda-sysadmin4th
+- **ファイルパス**: app/view_objects/scenarios/histories_view_object.rb
+- **クラス名**: Scenarios::HistoriesViewObject
+- **主な責務**
+  - 履歴データの整形と集約
+  - sqs_message_idによるグルーピング
+  - ステータス優先度によるソート
+- **メソッド**
+  - as_json: JSON形式への変換
+  - format_histories: 履歴データの整形
+    - sqs_message_idで同一操作をグループ化
+    - 最初のタスクから操作情報（実行日時、実行者等）を取得
+    - 詳細はステータス優先度でソート
+  - extract_original_sqs_message_id: sqs_message_idの解析
+    - フォーマット: "#{sqs_message_id}_#{account_id}_#{scenario_id}"
+  - status_priority: ステータスの優先順位決定
 
 ### 3-5. Model
-なし
+- **リポジトリ名**: zelda-action4th
+- **ファイルパス**: app/models/change_scenario_status_task.rb
+- **クラス名**: ChangeScenarioStatusTask
+- **対応テーブル**: action DBのchange_scenario_status_tasksテーブル
+- **主な機能**
+  - 配信設定ステータス変更タスクの管理
+  - ステータス管理（enum）
+    - ready: 0（処理前）
+    - processing: 1（処理中）
+    - success: 2（処理成功）
+    - failed: 9（処理失敗）
+  - キャンペーンタイプ管理（enum）
+    - scenario: 0
+    - mail: 1
+    - line: 2
+    - push: 3
+    - sms: 4
+    - line_richmenu: 5
+    - yappli: 6
+- **主要カラム**
+  - sqs_message_id: SQSメッセージID（ユニーク）
+  - account_id: アカウントID
+  - scenario_id: シナリオID
+  - scenario_name: シナリオ名
+  - status: 処理ステータス
+  - campaign_type: キャンペーンタイプ
+  - target_status: 変更先ステータス
+  - sys_administrator_id: 実行管理者ID
+  - error_code: エラーコード
+  - error_message: エラーメッセージ
+  - started_at: 処理開始日時
+  - finished_at: 処理完了日時
 
-### 3-6. Viewオブジェクト
-- リポジトリ名/ファイルパス: `sysadmin4th/app/views/api/v1/sys_admin/scenario_operation_histories/index_view.rb`
-- 処理内容
-  - 履歴データのJSON形式への変換
-  - ページネーション情報の付与
-  - 日時のフォーマット
-
+### 3-6. レスポンス構築
+- **責務**: ViewObject内で直接レスポンスを構築
+- **処理内容**
+  - 同一操作（sqs_message_id）でグループ化
+  - ステータス優先度によるソート
+  - 新しい履歴を先頭に配置
 
 ## 4. 考慮事項
 
 ### 4-1. パフォーマンス
 
-- **チェック内容**  
-  - 要求されるパフォーマンスは満たせているか？  
-  - 大量のリソース（履歴テーブルなど）が無制限に増えることはないか？  
-  - 扱うリソースが多い場合、追加読込の対応が入っているか？
+- **チェック内容**
+  - 大量の履歴データに対する検索性能
+  - アカウント名、管理者名取得のN+1問題回避
 
-- **検討要否**  
+- **検討要否**
   要
 
-- **理由 / 対応内容**  
-  - change_scenario_status_tasksテーブルは履歴データのため、レコード数が増加し続ける
-  - created_at, account_id, statusに複合インデックスを設定し、検索性能を確保
-  - 1ページあたり最大100件までの制限を設け、ページネーション必須とする
-  - アカウント名と実行者名は一定期間キャッシュし、JOINクエリの負荷を軽減
+- **理由 / 対応内容**
+  - change_scenario_status_tasksテーブルのレコード増加に対応
+  - アカウント名と管理者名は事前に一括取得しハッシュ化
+  - sqs_message_idによるグルーピングをメモリ上で実施
+  - Action4th::ChangeScenarioStatusTask.allを使用（zelda-sysadmin4thからAction4thのDBへのアクセス）
 
 ### 4-2. 権限
 
-- **チェック内容**  
-  - 必要な権限制御が行われているか？  
-  - アプリ権限や個別権限の考慮が必要か？  
-  - オプションアプリ未契約時の考慮がされているか？  
-  - ネットワークタブで見えてはならない情報が見えていないか？
+- **チェック内容**
+  - 必要な権限制御が行われているか
+  - 全アカウントの履歴閲覧権限の妥当性
 
-- **検討要否**  
+- **検討要否**
   要
 
-- **理由 / 対応内容**  
-  - sys_role_policiesテーブルで「配信設定管理」権限のread権限以上を持つユーザーのみアクセス可能とする
+- **理由 / 対応内容**
+  - SysAdmin権限を持つユーザーのみがアクセス可能
   - 全アカウントの履歴が閲覧可能だが、これはSysAdmin管理者としての正当な権限範囲内
-  - APIレスポンスには機密情報（パスワード等）を含まないよう設計
+  - 機密情報（パスワード等）は含まない設計
