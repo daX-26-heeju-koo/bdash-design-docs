@@ -83,11 +83,16 @@
 | 項目名 | 型 | 必須 | 説明 |
 | --- | --- | --- | --- |
 | id | Integer | ○ | 権限グループID |
-| name | String | × | 権限グループ名 |
+| name | String | × | 権限グループ名（変更可能） |
 | policies | Array | × | ポリシー配列 |
 | policies[].id | Integer | ○ | ポリシーID |
 | policies[].policy_level | String | ○ | ポリシーレベル (unused/nothing/read_only/edit) |
 | administrator_ids | Array | × | 管理者ID配列 |
+
+**機能説明**:
+- 権限グループの名称変更、ポリシー設定、管理者割り当てを更新できる
+- nameパラメータで権限グループ名を変更可能（1-255文字）
+- 名前の重複時は自動的に連番付与で一意性を保証
 
 **リクエスト例**:
 ```json
@@ -162,13 +167,14 @@
 - **主な責務**
   - 権限グループの更新処理
   - バリデーション
+  - 権限グループ名の重複回避処理
   - ポリシー設定の更新
   - 管理者割り当ての更新
 - **メソッド**
-  - call: ユースケース実行
-  - update_role: ロール情報の更新
-  - update_role_policies: ポリシー設定の更新
-  - update_administrator_roles: 管理者割り当ての更新
+  - call: ユースケース実行（トランザクション内で全更新を実行）
+  - update_role_name: ロール名の更新（CreateNameServiceを使用して一意な名前を生成）
+  - update_role_policies: ポリシー設定の更新（既存を削除後、新規作成）
+  - update_administrator_roles: 管理者割り当ての更新（既存を削除後、新規作成）
 
 ### 3-3. Form
 - **リポジトリ名**: zelda-sysadmin4th
