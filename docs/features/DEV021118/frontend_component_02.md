@@ -8,6 +8,8 @@
 ### 1-2. 処理概要
 運用中の配信設定を表示するタブコンポーネント。「処理予約がある配信」と「処理予約がない配信」のサブタブを持ち、親子関係のある配信設定をネスト構造で表示する。
 - 処理予約がある配信：scenario_schedulesにレコードが存在する配信
+  - 初期表示: scenario_schedulesのステータスが「予約キャンセル」「保留（運用再開時に予約済みに戻る）」「失敗」以外、かつBKテーブルに退避させていないレコードのみ表示
+  - 過去分表示: 「過去分の追加読み込みボタン」押下により、BKテーブルに退避させたscenario_schedulesも表示可能
 - 処理予約がない配信：即時配信メール、イベントトリガーが1つ以上設定されたシナリオ、セグメント更新トリガーが設定されたセグメント配信（メール/SMS/LINE/Push通知）
 
 ## 2. コンポーネント設計
@@ -95,7 +97,24 @@ graph TD
   4. 既存データへの追加
 - **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Running.vue
 
-#### 7. 詳細表示処理
+#### 7. 過去分追加読み込み処理
+- **コンポーネント名**: Running.vue
+- **トリガー**: 「過去分の追加読み込みボタン」クリック
+- **適用対象**: 処理予約がある配信タブのみ
+- **処理内容**:
+  1. **初期表示時の条件**:
+     - scenario_schedulesのステータスが「予約キャンセル」「保留」「失敗」以外
+     - BKテーブル（scenario_schedules_bks）に退避させていないレコードのみ
+  2. **ボタン押下時の動作**:
+     - BKテーブルに退避済みのscenario_schedulesレコードを取得
+     - 既存の表示データに追加（マージ処理）
+     - 時系列順に再ソート
+  3. **表示制御**:
+     - 過去分データが存在する場合のみボタンを表示
+     - 読み込み済みの場合はボタンを非表示化
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/tabs/Running.vue
+
+#### 8. 詳細表示処理
 - **コンポーネント名**: Running.vue
 - **トリガー**: 詳細ボタンクリック（DxCellTableValue内のアイコン）
 - **処理内容**:
@@ -121,6 +140,8 @@ graph TD
   - 'desc': 降順
 - **filters**: 各カラムのフィルタ条件を格納するオブジェクト（初期値: {}）
 - **isLoadingMore**: 無限スクロールでの追加データ読み込み状態を管理（初期値: false）
+- **hasPastData**: BKテーブルに過去分データが存在するかを管理（初期値: false）
+- **isPastDataLoaded**: 過去分データを読み込み済みかを管理（初期値: false）
 
 ### 3-3. Computed
 - **scheduledHeaders**: スケジュール済みタブ用のテーブルヘッダー定義を返す
@@ -140,6 +161,10 @@ graph TD
 - **hasMore**: 無限スクロール用の追加データ存在判定
   - 現在のサブタブのページネーション情報をVuexストアから取得
   - 現在のページ番号が総ページ数未満の場合にtrueを返す
+
+- **showPastDataButton**: 過去分追加読み込みボタンの表示判定
+  - currentScheduledTabが'scheduled'の場合のみ
+  - hasPastDataがtrueかつisPastDataLoadedがfalseの場合にtrueを返す
 
 ### 3-4. Methods
 - **handleSubTabChange**: サブタブ切り替え時の処理
@@ -176,6 +201,12 @@ graph TD
 - **handleShowDetail**: 詳細表示処理
   - 選択された行のIDとタイプを含むオブジェクトを作成
   - 親コンポーネントにshow-detailイベントを発行
+
+- **loadPastData**: 過去分データ読み込み処理
+  - BKテーブル（scenario_schedules_bks）からデータを取得するAPIを呼び出し
+  - 取得したデータを既存のscheduledDeliveriesにマージ
+  - scheduled_time（配信開始日時）で再ソート
+  - isPastDataLoadedをtrueに設定してボタンを非表示化
 
 ## 4. イベント処理
 
