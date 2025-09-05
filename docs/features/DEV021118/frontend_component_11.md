@@ -83,6 +83,23 @@ graph TD
   5. **コンポーネント破棄時処理**: onBeforeUnmountフックでメモリリーク防止のためタイマーを停止
 - **リポジトリ名/ファイルパス**: app/javascript/src/components/authority_management/StatusUpdateHistoryModal.vue
 
+#### 3-1. ステータス切替処理の完了件数表示
+- **コンポーネント名**: StatusUpdateHistoryModal.vue / Histories.vue
+- **表示位置**: ステータス切替履歴画面のヘッダー部分
+- **表示内容**:
+  1. **完了件数の算出**: 
+     - 分子: 「処理完了(success)」と「処理失敗(failed)」ステータスのレコード数の合計
+     - 分母: 全レコード数
+  2. **初期状態の表示**:
+     - ステータス切替の履歴が存在しない場合: 「0件/0件」と表示
+     - 履歴が存在する場合: 実際の件数を表示（例: 「5件/10件」）
+  3. **リアルタイム更新**:
+     - 10秒間隔のポーリングで件数を自動更新
+     - 処理中のタスクが完了/失敗した際に件数が増加
+- **実装ファイル**: 
+  - zelda-sysadmin4th/app/javascript/src/pages/scenarios/history.js (completedCount computed)
+  - zelda-sysadmin4th/app/javascript/src/pages/scenarios/Histories.vue (表示部分)
+
 #### 4. フィルタリング処理
 - **コンポーネント名**: StatusUpdateHistoryModal.vue
 - **トリガー**: フィルタ条件の変更
