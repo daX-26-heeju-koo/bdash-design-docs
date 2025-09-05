@@ -20,6 +20,13 @@ ScenarioDetailModal.vue
 │   └── 閉じるボタン
 ├── Content部
 │   ├── 基本情報セクション
+│   │   ├── アプリ名
+│   │   ├── 配信設定名
+│   │   └── 更新者
+│   ├── セグメント情報セクション
+│   │   ├── セグメントID
+│   │   ├── セグメント名
+│   │   └── セグメント最終更新日時
 │   ├── スケジュール情報セクション
 │   ├── タスク構成セクション
 │   └── 実行履歴セクション
@@ -39,7 +46,20 @@ graph TD
 
 ### 2-3. 処理内容
 
-#### 1. モーダル表示処理
+#### 1. 詳しく見るボタンの配置と動作
+- **コンポーネント名**: Running.vue / Stopped.vue / list.js
+- **配置位置**: 配信一覧テーブルの各行の最終カラム
+- **処理内容**:
+  1. 各配信設定行に「詳しく見る」ボタンを表示
+  2. ボタン押下時にScenarioDetailModalを表示
+  3. 配信設定のIDとタイプをモーダルに渡す
+  4. 権限によらず全ユーザーがアクセス可能
+- **リポジトリ名/ファイルパス**: 
+  - app/javascript/src/components/scenarios/tabs/Running.vue
+  - app/javascript/src/components/scenarios/tabs/Stopped.vue
+  - app/javascript/src/pages/scenarios/list.js
+
+#### 2. モーダル表示処理
 - **コンポーネント名**: ScenarioDetailModal.vue
 - **トリガー**: showプロパティの変更
 - **処理内容**:
@@ -63,13 +83,30 @@ graph TD
 - **コンポーネント名**: ScenarioDetailModal.vue
 - **トリガー**: データ取得完了時
 - **処理内容**:
-  1. アカウント情報の表示
-  2. 配信設定名・タイプの表示
-  3. ステータス情報の表示（アイコン付き）
-  4. 作成日時・更新日時の表示
+  1. **アプリ名カラム**: 該当の配信を行うアプリ名を表示
+  2. **配信設定名カラム**: 該当の配信を行う配信設定名（最新の値を反映）を表示
+  3. **更新者カラム**: 該当の配信の最終更新を行った、b→dashのユーザー名を表示
+  4. アカウント情報の表示
+  5. ステータス情報の表示（アイコン付き）
+  6. 作成日時・更新日時の表示
 - **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/ScenarioDetailModal.vue
 
-#### 4. スケジュール情報表示処理
+#### 4. セグメント情報表示処理
+- **コンポーネント名**: ScenarioDetailModal.vue
+- **トリガー**: データ取得完了時
+- **処理内容**:
+  1. **セグメントIDカラム**:
+     - 即時配信メール以外の場合: 該当の配信設定で利用しているセグメントIDを表示
+     - 即時配信メールの場合: 「-」（ハイフン）を表示
+  2. **セグメント名カラム**:
+     - 即時配信メール以外の場合: 該当の配信設定で利用しているセグメント名を表示
+     - 即時配信メールの場合: 「-」（ハイフン）を表示
+  3. **セグメント最終更新日時カラム**:
+     - 即時配信メール以外の場合: セグメントの集計が最後に行われた日時を表示
+     - 即時配信メールの場合: 「-」（ハイフン）を表示
+- **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/ScenarioDetailModal.vue
+
+#### 5. スケジュール情報表示処理
 - **コンポーネント名**: ScenarioDetailModal.vue
 - **トリガー**: データ取得完了時（スケジュール済み配信のみ）
 - **処理内容**:
@@ -79,7 +116,7 @@ graph TD
   4. 次回実行予定時刻の計算と表示
 - **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/ScenarioDetailModal.vue
 
-#### 5. タスク構成表示処理
+#### 6. タスク構成表示処理
 - **コンポーネント名**: ScenarioDetailModal.vue
 - **トリガー**: データ取得完了時
 - **処理内容**:
@@ -89,7 +126,7 @@ graph TD
   4. タスクタイプのアイコン表示
 - **リポジトリ名/ファイルパス**: app/javascript/src/components/scenarios/ScenarioDetailModal.vue
 
-#### 6. 実行履歴表示処理
+#### 7. 実行履歴表示処理
 - **コンポーネント名**: ScenarioDetailModal.vue
 - **トリガー**: データ取得完了時、「もっと見る」ボタンクリック
 - **処理内容**:
@@ -122,6 +159,12 @@ graph TD
 ### 3-2. Data
 - **isLoading**: データ取得中のローディング状態を管理（初期値: false）
 - **scenarioDetail**: 配信設定の詳細情報を格納（初期値: null）
+  - app_name: アプリ名
+  - scenario_name: 配信設定名
+  - updated_by: 更新者名
+  - segment_id: セグメントID
+  - segment_name: セグメント名
+  - segment_updated_at: セグメント最終更新日時
 - **executionHistory**: 実行履歴の配列を格納（初期値: []）
 - **historyPage**: 実行履歴の現在のページ番号（初期値: 1）
 - **historyHasMore**: 追加の実行履歴が存在するかを管理（初期値: false）
@@ -137,6 +180,21 @@ graph TD
   - running: 再生アイコン、「運用中」ラベル、緑色
   - stopped: 一時停止アイコン、「停止中」ラベル、灰色
   - error: 警告アイコン、「エラー」ラベル、赤色
+
+- **isInstantMail**: 即時配信メールかどうかを判定
+  - 配信タイプが'mail'かつスケジュールタイプが'instant'の場合にtrueを返す
+
+- **displaySegmentId**: セグメントIDの表示値
+  - 即時配信メールの場合は「-」を返す
+  - それ以外の場合はsegment_idの値を返す
+
+- **displaySegmentName**: セグメント名の表示値
+  - 即時配信メールの場合は「-」を返す
+  - それ以外の場合はsegment_nameの値を返す
+
+- **displaySegmentUpdateTime**: セグメント最終更新日時の表示値
+  - 即時配信メールの場合は「-」を返す
+  - それ以外の場合はフォーマット済みの日時を返す
 
 - **scheduleInfo**: スケジュール情報を整形して返す
   - スケジュールタイプ、頻度、時刻、次回実行予定を含むオブジェクトを生成
