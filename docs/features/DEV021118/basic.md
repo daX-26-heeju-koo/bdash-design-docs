@@ -330,7 +330,31 @@ graph TD
 ## 2. 改修一覧
 <details>
 <summary>クリックして展開/折りたたみ</summary>
-TBA
+
+### バックエンド詳細設計書
+
+#### API設計
+- [配信設定一覧取得API](./backend_api_01.md)
+- [配信ステータス更新API](./backend_api_02.md)
+- [権限管理API](./backend_api_03.md)
+- [運用履歴取得API](./backend_api_04.md)
+- [アカウント設定管理API](./backend_api_05.md)
+
+### フロントエンド詳細設計書
+
+#### 画面・コンポーネント設計
+- [配信設定一覧画面](./frontend_component_01.md)
+- [配信ステータス更新モーダル](./frontend_component_02.md)
+- [運用履歴表示モーダル](./frontend_component_03.md)
+- [権限管理画面](./frontend_component_04.md)
+- [権限グループ設定画面](./frontend_component_05.md)
+- [ユーザー権限設定画面](./frontend_component_06.md)
+- [フィルター機能コンポーネント](./frontend_component_07.md)
+- [ページネーションコンポーネント](./frontend_component_08.md)
+- [ステータスバッジコンポーネント](./frontend_component_09.md)
+- [一括選択コンポーネント](./frontend_component_10.md)
+- [エラーハンドリング共通コンポーネント](./frontend_component_11.md)
+
 </details>
 
 ## 3. 非機能要件確認
