@@ -1,7 +1,7 @@
 ## 1. 処理概要
 
 EMRジョブ（kirby-recommend-calc4th）におけるSnowflakeへの接続認証方式を、パスワード認証からRSAキーペア認証に変更する。
-AWS Secrets Managerに格納された秘密鍵とパスフレーズを取得し、PKCS#8形式の暗号化秘密鍵を復号化してSnowflakeへの認証を行う。
+AWS Secrets Managerに格納された秘密鍵を取得し、PKCS#8形式の秘密鍵を使ってSnowflakeへの認証を行う。
 
 ## 2. バッチ処理詳細設計
 
@@ -29,8 +29,7 @@ AWS Secrets Managerに格納された秘密鍵とパスフレーズを取得し�
 
 - **リポジトリ名/ファイルパス**: kirby-recommend-calc4th/src/main/scala/com/fsbdash4/recommend/processing/common/SnowflakeKeyPairAuth.scala
 - **ビジネスロジック**:
-  - AWS Parameter Store(SSM)から秘密鍵とパスフレーズを取得
-  - PKCS#8形式の暗号化秘密鍵を復号化
+  - AWS Parameter Store(SSM)から秘密鍵を取得
   - Snowflake Spark Connector用にBase64形式に変換（PEMヘッダー除去）
   - ConcurrentHashMapによりキャッシュ管理
 - **外部アクセス**:
@@ -57,7 +56,7 @@ AWS Secrets Managerに格納された秘密鍵とパスフレーズを取得し�
 - **リポジトリ名/ファイルパス**: kirby-recommend-calc4th/src/test/scala/com/fsbdash4/recommend/processing/common/SnowflakeKeyPairAuthSpec.scala
 - **処理内容**:
   - 実際のPKCS#8暗号化鍵を使用した復号化テスト
-  - エラーケースのテスト（間違ったパスフレーズ、無効なPEM形式）
+  - エラーケースのテスト（無効なPEM形式）
   - キャッシュ機能の動作確認テスト
 
 ## 4. 考慮事項
@@ -75,7 +74,7 @@ AWS Secrets Managerに格納された秘密鍵とパスフレーズを取得し�
 - **理由 / 対応内容**
   - **キャッシュ機構の実装**: ConcurrentHashMapを使用して、同一JVMプロセス内で秘密鍵をメモリキャッシュ。初回アクセス時のみSSMにアクセスし、以降はキャッシュから取得
   - **遅延初期化**: StepでSnowflakeを初めてアクセスするタイミングでSSMへアクセスする
-  - **メモリ使用量**: キャッシュデータは秘密鍵とパスフレーズのみで数KB程度。JVMプロセス終了時に自動解放
+  - **メモリ使用量**: キャッシュデータは秘密鍵のみで数KB程度。JVMプロセス終了時に自動解放
 
 ### 4-2. 権限
 
