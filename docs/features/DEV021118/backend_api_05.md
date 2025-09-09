@@ -117,70 +117,15 @@
 }
 ```
 
-## 3. バッチ処理仕様
+## 3. バッチ処理との連携
 
-### 3-1. タスク管理テーブル（change_scenario_status_tasks）
+バッチ処理の詳細は [backend_batch_01.md](./backend_batch_01.md) を参照。
 
-#### 3-1-1. テーブル定義
-| カラム名 | 型 | 必須 | 説明 |
-| --- | --- | --- | --- |
-| id | BIGINT | ○ | プライマリキー |
-| sqs_message_id | VARCHAR(255) | ○ | SQSメッセージID（ユニーク） |
-| account_id | INT | ○ | アカウントID |
-| scenario_id | INT | ○ | シナリオID |
-| scenario_name | VARCHAR(255) | ○ | シナリオ名 |
-| status | INT | ○ | ステータス（0:処理前, 1:処理中, 2:処理完了, 9:処理失敗） |
-| target_status | VARCHAR(50) | ○ | 変更先ステータス |
-| sys_administrator_id | INT | ○ | 実行者の管理者ID |
-| error_code | VARCHAR(50) | × | エラーコード |
-| error_message | TEXT | × | エラーメッセージ |
-| started_at | DATETIME | × | 処理開始日時 |
-| finished_at | DATETIME | × | 処理終了日時 |
-| created_at | DATETIME | ○ | 作成日時 |
-| updated_at | DATETIME | ○ | 更新日時 |
-
-### 3-2. バッチ処理フロー
-
-#### 3-2-1. SQSポーリング処理（action4th-batch）
-1. **ポーリング間隔**: 10秒
-2. **処理内容**:
-   - SQSからメッセージを取得
-   - change_scenario_status_tasksテーブルにレコード挿入
-   - メッセージをSQSから削除
-
-#### 3-2-2. タスク実行処理（action4th-batch）
-1. **実行間隔**: 1分
-2. **並列処理数**: 最大10
-3. **処理内容**:
-   - status=0（処理前）のタスクを取得
-   - status=1（処理中）に更新
-   - operatable_scenariosテーブルのproc_statusを更新
-   - 停止時はplatform4th-inへ承認依頼キャンセルリクエスト送信
-   - status=2（処理完了）または9（処理失敗）に更新
-
-### 3-3. platform4th-in連携（承認依頼キャンセル）
-
-#### 3-3-1. リクエスト
-**URL**: `http://platform4th-in/api/approval_requests/cancel`  
-**Method**: POST  
-**Content-Type**: application/json
-
-**リクエストボディ**:
-```json
-{
-  "account_id": 1001,
-  "scenario_id": 2001,
-  "reason": "sysadmin_stopped"
-}
-```
-
-#### 3-3-2. レスポンス
-```json
-{
-  "status": "success",
-  "cancelled_count": 3
-}
-```
+### 3-1. 処理概要
+- SQSメッセージをaction4th-batchが受信
+- change_scenario_status_tasksテーブルにタスク登録
+- バッチ処理で実際のステータス変更を実行
+- 必要に応じてplatform4th-inへ承認依頼キャンセルを送信
 
 ## 4. エラーハンドリング
 
@@ -204,33 +149,12 @@
   - エラー率（閾値: 10%）
 - **通知先**: 輪番チームのSlackチャンネル
 
-## 5. パフォーマンス要件
+## 5. 実装ファイル
 
-### 5-1. 処理時間
-- **5,000,000レコード**のステータス切り替えが**10分以内**に完了すること
-- アカウント数5,000件 × 配信設定数平均1,000件を想定
-
-### 5-2. スケーラビリティ
-- action4th-batchサーバーの水平スケールで対応
-- 排他制御により同時実行時の競合を回避
-- バルク処理により効率的な更新を実現
-
-## 6. データ保持期間
-
-### 6-1. タスクレコードの削除
-- **保持期間**: 最終更新から3ヶ月
-- **削除バッチ**: 日次で実行（深夜2時）
-- **削除対象**: status IN (2, 9) かつ updated_at < 3ヶ月前
-
-## 7. 実装ファイル
-
-### 7-1. バックエンド
+### 5-1. バックエンド（zelda-sysadmin4th）
 - **コントローラー**: `app/controllers/ajax/scenarios_controller.rb`
 - **ユースケース**: `app/usecases/scenarios/change_status_usecase.rb`
-- **ジョブ**: `app/jobs/change_scenario_status_job.rb`
-- **モデル**: `app/models/action4th/change_scenario_status_task.rb`
+- **サービス**: `app/services/scenarios/change_status_service.rb`
 
-### 7-2. バッチ処理
-- **SQSポーリング**: `lib/batch/sqs_poller.rb`
-- **タスク実行**: `lib/batch/scenario_status_changer.rb`
-- **Platform連携**: `lib/client/platform_client.rb`
+### 5-2. バッチ処理（zelda-action4th）
+詳細は [backend_batch_01.md](./backend_batch_01.md) を参照。

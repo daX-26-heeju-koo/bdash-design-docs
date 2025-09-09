@@ -27,28 +27,6 @@
   "segment_last_updated_at": "2024-01-01T09:00:00+09:00"
 }
 ```
-#### 2-2-2. エラーレスポンス
-
-##### 認証エラー（401 Unauthorized）
-```json
-{
-  "error": "Donkey::OAuth2::OAuthUnauthorizedError",
-  "message": "認証の有効期限が切れました"
-}
-```
-
-##### リソース未検出エラー（404 Not Found）
-```json
-{}
-```
-
-##### サーバーエラー（500 Internal Server Error）
-```json
-{
-  "error": "StandardError",
-  "message": "システムエラーが発生しました"
-}
-```
 
 ## 3. モジュール設計
 

@@ -9,27 +9,45 @@
 - **HTTPメソッド**: GET
 - **エンドポイント**: /ajax/scenarios
 - **クエリパラメータ**
-  - **tab_type**: タブタイプ（デフォルト値：scheduled）
-    - scheduled: スケジュール済み（配信タイミング決定済み）
-    - unscheduled: 未スケジュール（配信タイミング未決定）
-    - stopped: 停止中
-  - **offset**: オフセット（デフォルト値は0）
-  - **limit**: 取得件数（デフォルト値は50）
-  - **sort_condition[column]**: ソート対象カラム（scheduled_timeのみ対応）
-  - **sort_condition[direction]**: ソート順序（昇順：asc、降順：desc）
-  - **filters[account_id]**: アカウントIDでのフィルタリング
-  - **filters[account_name]**: アカウント名での部分一致検索
-  - **filters[app_name]**: アプリ名でのフィルタリング
-    - ※以下の選択肢から絞り込み条件を選択できる：
-      - メール/MA
-      - シナリオ
-      - SMS配信
-      - Push通知
-      - LINE連携
-      - LINE連携（リッチメニュー）
-  - **filters[scenario_name]**: シナリオ名での部分一致検索
-  - **filters[scheduled_time][from]**: 配信開始日時の範囲指定開始日（scheduledタブのみ使用可能）
-  - **filters[scheduled_time][to]**: 配信開始日時の範囲指定終了日（scheduledタブのみ使用可能）
+  - **tab_type**: string  
+    - デフォルト値：`scheduled`
+    - 値：`scheduled` | `unscheduled` | `stopped`
+  - **offset**: number  
+    - デフォルト値：`0`
+  - **limit**: number  
+    - デフォルト値：`50`
+    - 最大値：`100`
+  - **order_by**: string  
+    - ソート対象カラム
+    - 値：`scheduled_time` | `account_id`
+    - 例：`order_by=scheduled_time`
+  - **direction**: string  
+    - ソート順序  
+    - 値：`asc` | `desc`
+    - デフォルト値：`asc`
+    - 例：`direction=desc`
+  - **filters[]**: array  
+    - フィルタ条件の配列
+    - 各要素は以下の構造を持つオブジェクト：
+      - **column**: string - フィルタ対象カラム
+      - **operator**: string - フィルタ演算子
+      - **value**: any - フィルタ値
+      - **from**: object - 相対日付の開始（相対日付フィルタの場合）
+      - **to**: object - 相対日付の終了（相対日付フィルタの場合）
+    - 例：
+      ```
+      filters[0][column]=account_id
+      filters[0][operator]=is_eq
+      filters[0][value]=1001
+      
+      filters[1][column]=account_name
+      filters[1][operator]=include_match
+      filters[1][value]=株式会社
+      
+      filters[2][column]=scheduled_time
+      filters[2][operator]=between_date
+      filters[2][value]=2024-01-01..2024-01-31
+      ```
 
 ### 2-2. レスポンス
 
@@ -91,77 +109,7 @@
 - 制限アカウントはAdmin4th::Sys::AccountSettingテーブルで管理
 - フロントエンド側でdisabled_reasonに基づいてチェックボックスの活性/非活性とツールチップを制御
 
-### 2-3. エラーレスポンス
-
-#### 2-3-1. 認証エラー（401 Unauthorized）
-```json
-{
-  "error": "Donkey::OAuth2::OAuthUnauthorizedError",
-  "message": "認証の有効期限が切れました"
-}
-```
-
-#### 2-3-2. リソース未検出エラー（404 Not Found）
-```json
-{}
-```
-
-#### 2-3-3. サーバーエラー（500 Internal Server Error）
-```json
-{
-  "error": "StandardError",
-  "message": "システムエラーが発生しました"
-}
-```
-
 ## 3. モジュール設計
-
-### モジュール構成図
-
-```mermaid
-flowchart TD
-    Client[Client/Frontend]
-    
-    Client -->|GET /ajax/deliveries?status=running&timing_type=scheduled| Controller
-    
-    subgraph Controller Layer
-        Controller[Ajax::DeliveriesController<br/>- リクエストパラメータ受信<br/>- UseCase呼び出し<br/>- JSONレスポンス返却]
-    end
-    
-    Controller -->|params| Form
-    
-    subgraph Form Layer
-        Form[Deliveries::ListForm<br/>- デフォルト値設定<br/>- バリデーション<br/>- パラメータ正規化]
-    end
-    
-    Form -->|validated_params| UseCase
-    
-    subgraph UseCase Layer
-        UseCase[Deliveries::List<br/>- 権限チェック<br/>- タブ判定による内部分岐<br/>- データ取得処理<br/>- アカウント情報付与<br/>- ViewObject経由でレスポンス生成<br/><br/>内部メソッド:<br/>・fetch_running_scheduled<br/>・fetch_running_unscheduled<br/>・fetch_stopped]
-    end
-    
-    UseCase --> Service
-    UseCase --> Model
-    
-    subgraph Service/Model Layer
-        Service[AccountEnrichmentService<br/>- アカウント情報一括取得<br/>- キャッシュ管理]
-        Model[ScenarioSchedule Model<br/>- データ永続化<br/>- スコープ定義<br/>- 親子関係管理]
-    end
-    
-    Service --> AuthDB
-    Model --> CommonBatchDB
-    Model --> SysadminDB
-    
-    subgraph Database Layer
-        CommonBatchDB[(common-batch DB)]
-        AuthDB[(auth DB)]
-        SysadminDB[(sysadmin DB)]
-    end
-    
-    UseCase --> ViewObject[Deliveries::ListView<br/>- 統一レスポンス形式生成<br/>- タブ固有フィールド設定<br/>- metadataセクション生成]
-    
-    ViewObject -->|JSON整形| Response[Response]
-```
 
 ### 3-1. Controller
 - **リポジトリ名/ファイルパス**: app/controllers/ajax/scenarios_controller.rb
