@@ -143,14 +143,11 @@ zelda-sysadmin4thから発行されたSNS/SQSメッセージを受信し、タ�
 
 - **理由 / 対応内容**  
   - タスク管理テーブルは別途cronタスク（lib/tasks/crons/change_scenario_status_task.rake）で古いレコードを削除
-  - ForkProcessManagerによるマルチプロセス並列処理
-  - 1回のSQSポーリングで最大20メッセージまで受信
-  - processableスコープとoptimistic lockingで排他制御
-  - リトライ処理（RetryUtil使用、最大10回）
+  - ForkProcessManagerによるマルチプロセス並列処理によって、パフォーマンスを満たすように対応
 
 ### 4-2. 権限
 
-- **チェック内容**  
+- **チェック内容**
   - 必要な権限制御が行われているか  
   - アプリ権限、個別権限の考慮が必要か  
   - オプションアプリが未契約の場合の考慮は必要か  
@@ -161,7 +158,5 @@ zelda-sysadmin4thから発行されたSNS/SQSメッセージを受信し、タ�
 
 - **理由 / 対応内容**  
   - sys_administrator_idを記録し、実行者の追跡を可能にする
-  - バッチ処理のため、エンドユーザーの権限チェックは不要
   - システムオペレーター（id: 0）として実行
   - is_system_update: true パラメータを指定してシステム更新であることを明示する
-  - ログには個人情報を含めず、IDのみを記録
