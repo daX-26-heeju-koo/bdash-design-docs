@@ -28,7 +28,8 @@ zelda-clerk4th\app\usecases\reception_priorities\index_usecase.rb
 
 ### 1-4. 根本原因
 <!-- どのプロセス(仕様検討,設計,テストなど)に、どのような問題があったのかを記載する -->
-実装時に、delivery_pagesとのjoin時にdeleted_at is nullの条件がなかった
+削除済みの配信条件を考慮できていなかった
+
 
 ### 1-5. 改修概要
 <!-- 改修する内容を記載する -->
