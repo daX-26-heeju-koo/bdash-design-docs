@@ -1,0 +1,409 @@
+# 【新規機能基本設計書】 sysAdmin_SysAdminで、特定日に配信予定のシナリオ（メール、Line、Push etc...）の一覧を確認できる
+
+## 1. 開発対象情報
+<details>
+<summary>クリックして展開/折りたたみ</summary>
+
+### 1-1. 基本情報
+- 開発対象ID: DEV021118
+
+- タイトル: sysAdmin_SysAdminで、特定日に配信予定のシナリオ（メール、Line、Push etc...）の一覧を確認できる
+
+- 仕様書: https://docs.google.com/spreadsheets/d/1pBMNyVGW0ru5nxDrUOq3bNWChvrN9B-Kap6DY7gXmkc/edit?gid=2142772979#gid=2142772979
+
+- XD: https://xd.adobe.com/view/9689e135-c764-462e-91dd-2d4837743e2d-c3da/screen/e0507973-5512-4fd3-a840-333c998c9d08/
+
+### 1-2. 開発の目的
+配信設定に利用するデータファイルの更新が詰まったり、インシデントが発生した際に配信を停止する必要がある。
+
+現在は輪番チームがサーバーを確認し配信停止する一覧を手作業で作成しているが、以下の課題がある
+
+- 現在の運用ではオペミスなどが発生しやすい
+- 今後輪番チームを外注化することを踏まえ、対応難易度を下げたい
+
+これらの課題を解決するため、SysAdminの管理画面から全アカウントの配信設定を管理し、
+
+緊急時に一括で配信を停止・再開する機能を提供することで、システム全体の運用管理を効率化し、オペレーションリスクを軽減する。
+
+### 1-3. 改修概要
+
+<details>
+<summary>1. 配信設定一覧表示機能</summary>
+
+#### 概要
+- 全アカウントの配信設定を以下の構成で一覧として表示できる
+  - 運用中
+    - 配信タイミング決定済み (scenario_schedulesにレコードあり)
+    - 配信タイミング未決定 (scenario_schedulesにレコード無し)
+  - 停止中
+- 特定アカウントの配信についてはステータス変更をできないようにする(非活性化する)
+
+#### アーキテクチャ構成図
+
+```mermaid
+flowchart TD
+    subgraph TopLayer [" "]
+        Browser["ブラウザ"] --> SysAdmin["sysadmin4th"]
+    end
+    
+    subgraph DataProcess ["データ取得処理"]
+        direction LR
+        A1["運用中<br/>タイミング決定済み配信"]
+        A2["運用中<br/>タイミング未決定配信"]
+        A3["停止中配信"]
+    end
+    
+    SysAdmin --> A1
+    SysAdmin --> A2
+    SysAdmin --> A3
+    
+    subgraph Tables ["テーブル構成"]
+        direction LR
+        subgraph BatchTables ["common-batch DB"]
+            T1["scenario_schedules<br/>既存テーブル"]
+            T2["scenario_schedules_bks<br/>既存テーブル"]
+        end
+        subgraph AuthTables ["auth DB"]
+            T5["accounts<br/>既存テーブル"]
+        end
+        subgraph ActionTables ["action DB"]
+            T3["operatable_scenarios<br/>運用中/停止中ステータスのシナリオをアカウント横断で管理"]
+        end
+        subgraph SysAdminTables ["sysadmin DB"]
+            T6["account_settings<br/>新設テーブル（汎用）"]
+        end
+    end
+    
+    A1 --> BatchTables
+    A1 --> AuthTables
+    A1 --> SysAdminTables
+    
+    A2 --> AuthTables
+    A2 --> ActionTables
+    A2 --> SysAdminTables
+    
+    A3 --> AuthTables
+    A3 --> ActionTables
+    
+    %% スタイル設定で透明なサブグラフにする
+    classDef invisible fill:transparent,stroke:transparent;
+    class TopLayer invisible;
+```
+
+#### データモデル図
+
+##### action DB
+(新設)
+```mermaid
+erDiagram
+    operatable_scenarios {
+        bigint id PK
+        int_unsigned account_id
+        int_unsigned scenario_id
+        string scenario_name
+        int_unsigned campaign_type
+        int_unsigned proc_status "1: 停止中, 2: 運用中"
+        int_unsigned stopped_by "停止したsys_administratorのid（sysadminからの停止のみ）"
+        datetime stopped_at "停止日時 (sysadminからの停止のみ)"
+        int_unsigned updated_by
+        datetime created_at
+        datetime updated_at
+    }
+```
+
+##### sysadmin DB
+(新設)
+```mermaid
+erDiagram
+    account_settings {
+        bigint id PK
+        int_unsigned account_id
+        string setting_type "機能種別（scenario_status_restricted等）"
+        string settings "設定値（JSON形式で拡張可能）"
+        int_unsigned created_by "※sys_administratorsのid"
+        int_unsigned updated_by "※sys_administratorsのid"
+        datetime created_at
+        datetime updated_at
+    }
+```
+
+</details>
+
+<details>
+<summary>2. 配信の一括ステータス更新機能</summary>
+
+#### 概要
+- 画面から運用停止/再開したい配信設定を選択し、SNSをpublishする
+- action4th-batchでポーリングできるSQSを発行し、タスク管理テーブルに登録する
+- タスク管理テーブルをポーリングし、action4th-batchでステータス変更処理を実行する
+- platform4th-in に対して、承認依頼を強制キャンセルするリクエストを送る
+- タスク管理テーブルのレコードは最終更新から3ヶ月で削除する
+
+#### アーキテクチャ構成図
+```mermaid
+graph TD
+    A[ブラウザ] --> B[sysadmin4th]
+    
+    subgraph "一括更新処理"
+        C[配信停止/再開指示]
+        D[メッセージ発行]
+    end
+    
+    B --> C
+    C --> D
+    D --> E{AWS SNS}
+    
+    subgraph "メッセージキュー"
+        F1{AWS SQS<br/>action-queue}
+    end
+    
+    E --> F1
+
+    subgraph "バッチ処理"
+        subgraph "Step 1: SQSポーリング & タスク登録"
+            G1[action4th-batch]
+        end
+
+        subgraph "タスク管理DB"
+           H[action DB<br/>change_scenario_status_tasks]
+        end
+
+        subgraph "Step 2: タスク実行"
+            J1[action4th-batch<br/>運用ステータス更新]
+        end
+    end
+
+    subgraph "承認依頼キャンセル"
+        J2[platform4th-in<br/>承認依頼キャンセル]
+    end
+
+    G1 --> F1
+
+    G1 --> H
+
+    J1 --> H
+
+    subgraph "データ更新"
+        L[action DB<br/>シナリオテーブル]
+        M[platform DB<br/>承認依頼テーブル]
+    end
+
+    J1 --> L
+    J1 --> J2
+    J2 --> M
+```
+
+#### データモデル図
+(新設)
+```mermaid
+erDiagram
+    change_scenario_status_tasks {
+        bigint id PK
+        string sqs_message_id "ユニークにする"
+        int account_id
+        string scenario_id
+        string scenario_name
+        string status "0: 処理前, 1: 処理中, 2: 処理完了, 9: 処理失敗"
+        string target_status
+        int sys_administrator_id
+        string error_code
+        string error_message
+        datetime started_at
+        datetime finished_at
+        datetime created_at
+        datetime updated_at
+    }
+```
+
+</details>
+
+<details>
+<summary>3. 権限管理機能</summary>
+
+#### 概要
+権限グループに対してユーザーを登録し、権限設定を行えるようにする
+
+#### アーキテクチャ構成図
+```mermaid
+graph TD
+    A[ブラウザ] --> B[sysadmin4th]
+    
+    B --> E[(sysadmin DB)]
+    
+    subgraph "テーブル構成"
+        F[sys_roles<br/>権限グループ（新設）]
+        G[sys_administrator_roles<br/>ユーザー権限紐付け（新設）]
+        H[sys_policies<br/>権限定義（新設）]
+        I[sys_role_policies<br/>ロール権限紐付け（新設）]
+    end
+    
+    E -.-> F
+    E -.-> G
+    E -.-> H
+    E -.-> I
+```
+
+#### データモデル図
+```mermaid
+erDiagram
+    sys_roles {
+        int_unsigned id PK
+        string name
+        boolean is_admin
+        datetime created_at
+        datetime updated_at
+        datetime deleted_at
+    }
+    
+    sys_policies {
+        int_unsigned id PK
+        string name
+        string identifier
+        datetime created_at
+        datetime updated_at
+        datetime deleted_at
+    }
+    
+    sys_role_policies {
+        int_unsigned id PK
+        int_unsigned role_id
+        int_unsigned policy_id
+        int policy_level "0:unused, 1:nothing, 2:read_only, 3:edit"
+        datetime created_at
+        datetime updated_at
+        datetime deleted_at
+    }
+    
+    sys_administrator_roles {
+        int_unsigned id PK
+        int_unsigned sys_administrator_id
+        int_unsigned role_id
+        datetime created_at
+        datetime updated_at
+    }
+    
+    sys_administrators {
+        int_unsigned id PK
+        string email
+        string name
+        string status
+        datetime created_at
+        datetime updated_at
+    }
+
+    sys_administrator_roles }o--|| sys_roles : has
+    sys_administrator_roles }o--|| sys_administrators : belongs_to
+    sys_role_policies }o--|| sys_roles : belongs_to
+    sys_role_policies }o--|| sys_policies : has
+```
+
+</details>
+
+<details>
+<summary>4. 運用履歴表示機能</summary>
+
+#### 概要
+- 配信制御操作の履歴を表示する
+- 履歴表示のモーダルを表示している間、10秒に1回レコードを更新する
+
+#### アーキテクチャ構成図
+```mermaid
+graph TD
+    A[ブラウザ] --> B[sysadmin4th]
+    
+    B --> F[(action DB)]
+    B --> G[(auth DB)]
+    
+    subgraph "テーブル構成"
+        I[change_scenario_status_tasks<br/>操作履歴（新設）]
+        J[accounts<br/>アカウント名取得（既存）]
+    end
+    
+    F -.-> I
+    G -.-> J
+```
+
+</details>
+
+</details>
+
+## 2. 改修一覧
+<details>
+<summary>クリックして展開/折りたたみ</summary>
+
+### バックエンド詳細設計書
+
+#### API設計
+- [配信設定一覧取得API](./backend_api_01.md)
+- [配信ステータス更新API](./backend_api_02.md)
+- [権限管理API](./backend_api_03.md)
+- [運用履歴取得API](./backend_api_04.md)
+- [アカウント設定管理API](./backend_api_05.md)
+
+### フロントエンド詳細設計書
+
+#### 画面・コンポーネント設計
+- [配信設定一覧画面](./frontend_component_01.md)
+- [配信ステータス更新モーダル](./frontend_component_02.md)
+- [運用履歴表示モーダル](./frontend_component_03.md)
+- [権限管理画面](./frontend_component_04.md)
+- [権限グループ設定画面](./frontend_component_05.md)
+- [ユーザー権限設定画面](./frontend_component_06.md)
+- [フィルター機能コンポーネント](./frontend_component_07.md)
+- [ページネーションコンポーネント](./frontend_component_08.md)
+- [ステータスバッジコンポーネント](./frontend_component_09.md)
+- [一括選択コンポーネント](./frontend_component_10.md)
+- [エラーハンドリング共通コンポーネント](./frontend_component_11.md)
+
+</details>
+
+## 3. 非機能要件確認
+<details>
+<summary>クリックして展開/折りたたみ</summary>
+
+### 3-1. 性能要件/負荷要件/限界要件
+- 親レコードが50レコードある場合でも、配信一覧画面が2秒以内に開くこと
+  - **実現アプローチ**:
+    - 本機能ではアカウント横断での配信設定の情報を表示する必要があるが、アカウント共通DBのテーブルから取得できるように仕様調整しており、満たせる見込み
+
+- ステータス切替履歴画面において、以下の性能要件を満たすこと
+  - テーブルに1,000,000レコード（アカウント数1,000件×配信設定数平均1,000件）存在する場合でも、3秒以内に画面描画できること
+  - テーブルに5,000,000レコード（アカウント数5,000件×配信設定数平均1,000件）存在する場合でも、60秒以内に画面描画できること（タイムアウトしないこと）
+  - ※本機能のユースケースを考えたときに、「運用中」→「停止中」に切り替えるレコード件数が最大件数となるため、運用中の配信設定数から算出
+
+- 配信設定のステータス切替において、対象が5,000,000レコード（アカウント数5,000件×配信設定数平均1,000件）存在する場合でも、10分以内にステータスの切り替えが完了すること
+  - ※本機能のユースケースを考えたときに、「運用中」→「停止中」に切り替えるレコード件数が最大件数となるため、運用中の配信設定数から算出
+
+- メール配信/SMS配信/LINE配信/Push通知配信/シナリオ配信の、配信処理（配信起動時～ベンダーに到達するまでの時間）が、既存から劣化しない
+  - 既存の時間は「【b→dash4.0】非機能要件一覧」参照
+  - **実現アプローチ**:
+    - 配信処理において、本改修による直接的な変更はないため、既存の配信パフォーマンスへの影響はない見込み
+    - 念の為テストにおいて配信パフォーマンスの劣化が無いかは確認する
+
+### 3-2. 拡張性
+- アカウント数が増加しても、サーバーの増強によって性能要件が担保できること
+  - **実現アプローチ**:
+    - 配信停止処理や承認依頼のキャンセル処理は action4th-batch で行っているが、排他制御がされていてスケールアウトできるような構造になっているため、アカウント数の増加にも耐えられる見込み
+    - TGに属しているサーバーはスケールアウト可能
+
+### 3-3. 移行性
+- リリース前に作成された配信設定であっても、リリース後に配信一覧画面に表示されること
+  - **実現アプローチ**:
+    - 配信一覧画面は以下の3つのテーブルからデータを取得して表示する：
+      - 定期配信：scenario_schedules, scenario_schedule_bks, operatable_scenarios テーブル
+      - 即時・イベント配信：operatable_scenariosテーブル
+      - 停止中配信：operatable_scenariosテーブル
+    
+    - リリース時に以下の対応を行う
+      - operatable_scenarios テーブルに、運用中、停止中ステータスのscenariosのレコードを格納する
+
+</details>
+
+## 4. 運用対応一覧
+### 4-1. タスク管理テーブルの監視
+change_scenario_status_tasks を監視し、
+ステータスが処理中(1)かつ、最終更新から15分以上経過しているレコードが存在した場合、
+ステータスを処理待ち(0)に更新する。
+
+ステータスが処理待ち(0)かつ、最終更新から15分以上経過しているレコードが存在した場合、
+調査依頼に上げる。
