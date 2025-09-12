@@ -48,16 +48,22 @@ export default withMermaid(
     base: process.env.VITE_BASE_URL || "/",
     head: [["link", { rel: "icon", href: "/favicon.ico" }]],
     lastUpdated: true,
-    // mermaid設定
-    mermaid: {
-      // refer https://mermaid.js.org/config/setup/modules/mermaidAPI.html#mermaidapi-configuration-defaults for options
-    },
     vite: {
       server: {
         port: 5173,
       },
     },
     ignoreDeadLinks: true,
+    mermaid: {
+      theme: "default",
+      themeVariables: {
+        fontFamily: "var(--vp-font-family-base)",
+        fontSize: "14px",
+        primaryColor: "#FFF8F8",
+        primaryBorderColor: "#FFE6E5",
+        primaryTextColor: "#666666",
+      },
+    },
     themeConfig: {
       search: {
         provider: "local",
