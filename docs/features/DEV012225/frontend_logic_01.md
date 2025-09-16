@@ -505,6 +505,70 @@ export default defineComponent({
 
 ---
 
+### 2-7. 変更内容
+
+**変更対象ファイルや処理の役割**
+条件分岐内での定型文挿入防止機能
+
+**変更箇所（リポジトリ名/ファイルパス）**
+- zelda-action4th/app/javascript/src/composables/mail/gui/if_insert.js
+- zelda-action4th/app/javascript/src/pages/mails/contents/Editor/header/GuiEditorHeader.vue
+- zelda-action4th/app/javascript/src/composables/stores/mail/gui_editor.js
+- zelda-action4th/app/javascript/src/store/modules/pages/mails/editor/gui.js
+
+**変更前**
+条件分岐内での定型文挿入が可能で、プレビュー画面で条件分岐構造が分断される問題が発生
+
+**変更後**
+```javascript
+// if_insert.js - カーソル位置判定機能
+function checkAndUpdateIfInsertContentAreaStatus() {
+  const editor = window.tinymce?.activeEditor;
+  const node = editor.selection.getNode();
+  
+  // 親要素を遡って条件分岐エリアを探す
+  let currentNode = node;
+  while (currentNode && currentNode !== editor.getBody()) {
+    if (currentNode.nodeType === Node.ELEMENT_NODE) {
+      if (currentNode.classList?.contains('element-text-if-insert-area')) {
+        setIsInIfInsertContentArea(true);
+        return;
+      }
+    }
+    currentNode = currentNode.parentNode;
+  }
+  setIsInIfInsertContentArea(false);
+}
+
+// GuiEditorHeader.vue - 定型文挿入ボタンの活性制御
+const isDisabledPostAddIcon = computed(() => {
+  return (
+    !isAvailableInsertTool.value ||
+    !isContentboxReadable ||
+    guiEditor.isBlockTemplateRow.value ||
+    guiEditor.state.isInIfInsertContentArea  // 条件分岐内判定を追加
+  );
+});
+
+// store/gui.js - 状態管理
+state: {
+  isInIfInsertContentArea: false  // 条件分岐内カーソル状態
+},
+mutations: {
+  setIsInIfInsertContentArea(state, payload) {
+    state.isInIfInsertContentArea = payload;
+  }
+}
+```
+
+**主な実装ポイント**
+1. **カーソル位置判定**: DOM走査により条件分岐エリア内の判定を実装
+2. **定型文ボタン制御**: 条件分岐内では定型文挿入ボタンを非活性化
+3. **状態管理**: Vuex storeで条件分岐内状態を一元管理
+4. **定型文挿入の簡素化**: 直接DOM操作からmceInsertContentコマンドに変更
+
+---
+
 ## 3. 考慮事項
 
 ### 3-1. パフォーマンス
