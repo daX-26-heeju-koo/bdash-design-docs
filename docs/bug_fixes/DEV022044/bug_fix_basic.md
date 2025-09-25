@@ -66,6 +66,7 @@ kirby-apigateway4th\src\main\java\jp\co\fromscratch\bdash2\shopify\shopifyGraphQ
 <summary>クリックして展開/折りたたみ</summary>
 <!-- 非機能要件の内容は仕様書からコピーしてくる -->
 <!-- 非機能要件が定義されていない場合でも、パフォーマンスの劣化が発生しないかを確認し、説明する -->
+MalformedJsonException が発生した場合に、エラーログのメッセージに不正なJson情報を追加する処理のみ改修した為、パフォーマンスの劣化が発生しない想定
 
 </details>
 
@@ -73,6 +74,7 @@ kirby-apigateway4th\src\main\java\jp\co\fromscratch\bdash2\shopify\shopifyGraphQ
 <details>
 <summary>クリックして展開/折りたたみ</summary>
 <!-- 輪番への監視依頼を出す内容を記載する -->
+新しいサービスやインフラの追加はないため、特別な運用対応は不要。
 
 </details>
 
@@ -116,6 +118,7 @@ kirby-apigateway4th\src\main\java\jp\co\fromscratch\bdash2\shopify\shopifyGraphQ
 
 **対応要否** <!-- 要/不要を記入する -->
 - 不要
+
 **対応内容/理由** <!-- 記述式 不要な場合も、その理由を記載する -->
 
 ### 5-5. 類似欠陥は存在しないか？
@@ -124,6 +127,7 @@ kirby-apigateway4th\src\main\java\jp\co\fromscratch\bdash2\shopify\shopifyGraphQ
 
 **対応要否** <!-- 要/不要を記入する -->
 - 不要
+
 **対応内容/理由** <!-- 記述式 不要な場合も、その理由を記載する -->
 - エラーハンドルイングとログ出力のみ対応していた為
 
@@ -134,6 +138,7 @@ kirby-apigateway4th\src\main\java\jp\co\fromscratch\bdash2\shopify\shopifyGraphQ
 
 **対応要否** <!-- 要/不要を記入する -->
 - 不要
+
 **対応内容/理由** <!-- 記述式 不要な場合も、その理由を記載する -->
 - エラーハンドルイングとログ出力のみ対応していた為
 
@@ -143,6 +148,7 @@ kirby-apigateway4th\src\main\java\jp\co\fromscratch\bdash2\shopify\shopifyGraphQ
 
 **対応要否** <!-- 要/不要を記入する -->
 - 要
+
 **対応内容/理由** <!-- 記述式 不要な場合も、その理由を記載する -->
 - [エラーコードマスタで記載済み](https://docs.google.com/spreadsheets/d/1H4w4LwjCqUdTG8-l4-EsmmYPUBULboH_uvvc5y2UWZU/edit?pli=1&gid=1559488229#gid=1559488229&range=B22:E22)
 
@@ -155,6 +161,7 @@ kirby-apigateway4th\src\main\java\jp\co\fromscratch\bdash2\shopify\shopifyGraphQ
 
 **対応要否** <!-- 要/不要を記入する -->
 - 不要
+
 **対応内容/理由** <!-- 記述式 不要な場合も、その理由を記載する -->
 -  外部サービスのAPIについて対応していない為
 
@@ -164,6 +171,7 @@ kirby-apigateway4th\src\main\java\jp\co\fromscratch\bdash2\shopify\shopifyGraphQ
 
 **対応要否** <!-- 要/不要を記入する -->
 - 不要
+
 **対応内容/理由** <!-- 記述式 不要な場合も、その理由を記載する -->
 - エラーハンドルイングとログ出力のみ対応していた為
 
@@ -173,6 +181,7 @@ kirby-apigateway4th\src\main\java\jp\co\fromscratch\bdash2\shopify\shopifyGraphQ
 
 **対応要否** <!-- 要/不要を記入する -->
 - 不要
+
 **対応内容/理由** <!-- 記述式 不要な場合も、その理由を記載する -->
 - 個人情報設定に関連する改修してない為
 
@@ -184,6 +193,7 @@ kirby-apigateway4th\src\main\java\jp\co\fromscratch\bdash2\shopify\shopifyGraphQ
 
 **対応要否** <!-- 要/不要を記入する -->
 - 不要
+
 **対応内容/理由** <!-- 記述式 不要な場合も、その理由を記載する -->
 - エラーハンドルイングとログ出力のみ対応していた為
 
