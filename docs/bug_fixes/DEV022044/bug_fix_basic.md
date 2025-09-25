@@ -58,7 +58,7 @@ kirby-apigateway4th\src\main\java\jp\co\fromscratch\bdash2\shopify\shopifyGraphQ
 
 <!-- 改修する内容の一覧と詳細設計書のリンクを添付-->
 <!-- 基本設計のレビューではここは説明しない-->
-[詳細設計](change_backend_logic_1_fmt.md)
+[詳細設計](change_backend_logic_1.md)
 </details>
 
 ## 3. 非機能要件確認
