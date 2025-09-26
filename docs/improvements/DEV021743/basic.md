@@ -54,7 +54,7 @@ graph TD
     subgraph "Circle CI"
         B[パイプライン開始]
         C[ビルド・テスト実行]
-        D[アーティファクト(.tgz)作成]
+        D[アーティファクト作成]
         E[S3にアップロード]
         F[Hold: デプロイ承認待ち]
     end
