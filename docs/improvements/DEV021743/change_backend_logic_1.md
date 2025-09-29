@@ -23,8 +23,10 @@ cms4th / cms4th-batch サービスに**共通で**適用する変数を定義す
 
 **変更後（両ファイルとも同様の変更）**
 以下を追記する
-- `deploy_type: "ci"`
-- `deploy_service: "{{ first_repo.name }}"`
+```yaml
+deploy_type: "ci"
+deploy_service: "{{ first_repo.name }}"
+```
 
 ### 2-2. IT環境の設定変更（環境別group_vars）
 <!-- 必要に応じて項目を増やす -->
@@ -45,7 +47,9 @@ IT環境での cms4th / cms4th-batch サービスに適用する変数を定義�
 **変更後（両ファイルとも同様の変更）**
 
 以下を追記する
-- `deploy_type: "git-pull"`
+```yaml
+deploy_type: "git-pull"
+```
 
 
 
