@@ -88,7 +88,7 @@ flowchart LR
   ANS --> APP
 
   APP -->BR
-  S3C --> BR
+  S3C -->|CDN配信| BR
 
 ```
 
@@ -109,8 +109,9 @@ flowchart LR
 
 | No | 改修内容 | 詳細設計書 |
 |---|---|---|
-| 1 | CI/CDパイプラインでのアーティファクト作成処理 | [change_backend_logic_1.md](./change_backend_logic_1.md) |
-| 2 | Ansibleデプロイロールの改修（CI方式対応） | [change_backend_logic_2.md](./change_backend_logic_2.md) |
+| 1 | Ansibleデプロイ方式の改修（CI方式対応） | [change_backend_logic_1.md](./change_backend_logic_1.md) |
+
+※ アプリ側でS3にアップロードする処理はすでに実装済み
 
 </details>
 
