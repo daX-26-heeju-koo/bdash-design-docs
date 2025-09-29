@@ -46,41 +46,50 @@
 <!-- draw.ioやmarmaid記法で作成した図のキャプチャを貼る -->
 <!-- アーキテクチャレベルの変更が無い場合は「変更なし」と記載 -->
 ```mermaid
-graph TD
-    subgraph "開発者"
-        A[コードをプッシュ]
-    end
-    
-    subgraph "Circle CI"
-        B[パイプライン開始]
-        C[ビルド・テスト実行]
-        D[アーティファクト作成]
-        E[S3にアップロード]
-        F[Hold: デプロイ承認待ち]
-    end
-    
-    subgraph "運用者"
-        G[Hold解除・デプロイ実行]
-    end
-    
-    subgraph "デプロイ処理"
-        H[Ansibleデプロイ開始]
-        I[S3からアーティファクト取得]
-        J[サーバーに展開・起動]
-    end
-    
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-    F --> G
-    G --> H
-    H --> I
-    I --> J
-    
-    style F fill:#ffeb3b
-    style G fill:#4caf50
+flowchart LR
+  %% 開発者
+  subgraph Dev[開発者]
+    GIT[コード Push]
+  end
+
+  %% CI/CD
+  subgraph CircleCI["CircleCI (CI/CD)"]
+    BLD["ビルド/テスト"]
+    PKG["アプリ成果物作成（tgz）"]
+    ASSET["静的アセット作成<br>（assets/packs）"]
+
+    BLD --> PKG
+    BLD --> ASSET
+  end
+
+  %% AWS (S3 / CloudFront)
+  subgraph AWS_Storage["S3"]
+    S3D["S3オブジェクト<br>（Deploy 用）"]
+    S3C["S3オブジェクト<br>（CDN 用）"]
+  end
+
+  %% Application Servers
+  subgraph AppServers["Application Servers (EC2)"]
+    ANS[Ansible]
+    APP[アプリサーバ]
+  end
+
+  %% 利用者
+  subgraph Users[クライアント]
+    BR[ブラウザ]
+  end
+
+  %% --- 全体の流れ ---
+  GIT -->|holdを解除| BLD
+  PKG -->|アップロード| S3D
+  ASSET -->|アップロード| S3C
+
+  S3D -->|tgz 取得/展開| ANS
+  ANS --> APP
+
+  APP -->BR
+  S3C --> BR
+
 ```
 
 ### 1-6. データモデル図
