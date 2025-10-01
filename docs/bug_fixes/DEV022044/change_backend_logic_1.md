@@ -23,7 +23,7 @@ src/main/java/jp/co/fromscratch/bdash2/utils/ServiceUtils.java
 <!-- ここに変更後の内容を記載 -->
 パース中に発生するMalformedJsonExceptionに対するエラーハンドリングロジックおよびJSON文字列をパースするメソッドが存在すること
 
-### 2-２. 変更内容
+### 2-2. 変更内容
 <!-- 必要に応じて項目を増やす -->
 
 **変更対象ファイルや処理の役割**

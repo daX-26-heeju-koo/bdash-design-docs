@@ -126,10 +126,19 @@ MalformedJsonException が発生した場合に、エラーログのメッセー
 - 含めていない場合、開発レコードを切っているか？
 
 **対応要否** <!-- 要/不要を記入する -->
-- 不要
+- 要
 
 **対応内容/理由** <!-- 記述式 不要な場合も、その理由を記載する -->
-- エラーハンドルイングとログ出力のみ対応していた為
+- 以下のタスクで対応する
+
+  - DEV022167            バグ改修(内部検知)    データパレット    Porters（旧HRBC）連携の、Jsonパース処理でMalformedJsonExceptionエラーが発生する
+  - DEV022168            バグ改修(内部検知)    データパレット    サブスクストア連携の、Jsonパース処理でMalformedJsonExceptionエラーが発生する
+  - DEV022169            バグ改修(内部検知)    データパレット    makeshop連携の、Jsonパース処理でMalformedJsonExceptionエラーが発生する
+  - DEV022170            バグ改修(内部検知)    データパレット    BigQuery連携の、Jsonパース処理でMalformedJsonExceptionエラーが発生する
+  - DEV022171            バグ改修(内部検知)    データパレット    ecforce連携の、Jsonパース処理でMalformedJsonExceptionエラーが発生する
+  - DEV022172            バグ改修(内部検知)    データパレット    shopserve連携の、Jsonパース処理でMalformedJsonExceptionエラーが発生する
+  - DEV022173            バグ改修(内部検知)    データパレット    futureshop連携の、Jsonパース処理でMalformedJsonExceptionエラーが発生する
+  - DEV022174            バグ改修(内部検知)    データパレット    EBISUMART連携の、Jsonパース処理でMalformedJsonExceptionエラーが発生する
 
 ### 5-6. 不要なファイルや設定を作成する処理はあるか、またその場合残り続けないか？
 - 不要なDBのレコードや S3のファイルなどが残り続けないか
@@ -183,7 +192,9 @@ MalformedJsonException が発生した場合に、エラーログのメッセー
 - 不要
 
 **対応内容/理由** <!-- 記述式 不要な場合も、その理由を記載する -->
-- 個人情報設定に関連する改修してない為
+- 個人情報設定に関連する改修してない為  
+  ※以下の仕様質問(bd_ques_006081)で問い合わせ済み  
+  https://fs-luigi.slack.com/archives/C0137DVEBTL/p1759287041098289
 
 ### 5-11. 排他制御の確認
 - 並列処理される処理において、十分な考慮がなされているか？
