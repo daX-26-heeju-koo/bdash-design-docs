@@ -24,8 +24,8 @@ docs/improvements/DEV001237/
 作成したディレクトリ内に以下の設計書を作成します：
 
 #### 基本設計書
-- ファイル名: `basic_design.md`
-- テンプレート: [/docs/templates/feature-small-basic-design-fmt.md](/docs/templates/feature-small-basic-design-fmt.md) を参考（パフォーマンス改善用にカスタマイズ）
+- ファイル名: `abstract.md`
+- テンプレート: [/docs/templates/improvement_abstract_fmt.md](/docs/templates/improvement_abstract_fmt.md)
 - 用途: 現状の問題点、改善目標、改善方針を記載
 
 #### 詳細設計書
@@ -37,7 +37,7 @@ docs/improvements/DEV001237/
 
 ```
 docs/improvements/DEV001237/
-├── basic_design.md      # 基本設計書
+├── abstract.md          # 基本設計書
 └── detail_design.md     # 詳細設計書
 ```
 
@@ -59,6 +59,6 @@ docs/improvements/DEV001237/
 
 ## 関連テンプレート
 
-- [新規機能（小規模）基本設計書テンプレート](/docs/templates/feature-small-basic-design-fmt.md)
+- [改善基本設計書テンプレート](/docs/templates/improvement_abstract_fmt.md)
 - [新規機能詳細設計書テンプレート](/docs/templates/feature-detail-design-fmt.md)
 - [サブテンプレート一覧](/docs/templates/sub_templates/)

@@ -24,8 +24,8 @@ docs/bug_fixes/DEV001235/
 作成したディレクトリ内に以下の設計書を作成します：
 
 #### 基本設計書
-- ファイル名: `basic_design.md`
-- テンプレート: [/docs/templates/bugfix-basic-design-fmt.md](/docs/templates/bugfix-basic-design-fmt.md)
+- ファイル名: `abstract.md`
+- テンプレート: [/docs/templates/bug_fix_abstract_fmt.md](/docs/templates/bug_fix_abstract_fmt.md)
 - 用途: 不具合の原因分析、影響範囲、修正方針を記載
 
 #### 詳細設計書
@@ -37,7 +37,7 @@ docs/bug_fixes/DEV001235/
 
 ```
 docs/bug_fixes/DEV001235/
-├── basic_design.md      # 基本設計書
+├── abstract.md          # 基本設計書
 └── detail_design.md     # 詳細設計書
 ```
 
@@ -50,6 +50,6 @@ docs/bug_fixes/DEV001235/
 
 ## 関連テンプレート
 
-- [バグ改修基本設計書テンプレート](/docs/templates/bugfix-basic-design-fmt.md)
+- [バグ改修基本設計書テンプレート](/docs/templates/bug_fix_abstract_fmt.md)
 - [バグ改修詳細設計書テンプレート](/docs/templates/bugfix-detail-design-fmt.md)
 - [サブテンプレート一覧](/docs/templates/sub_templates/)
