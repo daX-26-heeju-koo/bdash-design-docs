@@ -24,8 +24,8 @@ docs/updates/DEV001238/
 作成したディレクトリ内に以下の設計書を作成します：
 
 #### 基本設計書
-- ファイル名: `basic_design.md`
-- テンプレート: [/docs/templates/specification-change-overview.md](/docs/templates/specification-change-overview.md) を参考
+- ファイル名: `abstract.md`
+- テンプレート: [/docs/templates/update_abstract_fmt.md](/docs/templates/update_abstract_fmt.md)
 - 用途: バージョンアップの背景、変更内容、影響範囲を記載
 
 #### 詳細設計書
@@ -37,7 +37,7 @@ docs/updates/DEV001238/
 
 ```
 docs/updates/DEV001238/
-├── basic_design.md      # 基本設計書
+├── abstract.md          # 基本設計書
 └── detail_design.md     # 詳細設計書
 ```
 
@@ -61,7 +61,7 @@ docs/updates/DEV001238/
 
 ## 関連テンプレート
 
-- [仕様変更概要テンプレート](/docs/templates/specification-change-overview.md)
+- [アップデート基本設計書テンプレート](/docs/templates/update_abstract_fmt.md)
 - [新規機能詳細設計書テンプレート](/docs/templates/feature-detail-design-fmt.md)
 - [バグ改修詳細設計書テンプレート](/docs/templates/bugfix-detail-design-fmt.md)
 - [サブテンプレート一覧](/docs/templates/sub_templates/)

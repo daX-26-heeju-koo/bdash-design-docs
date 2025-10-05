@@ -4,6 +4,14 @@
 
 このリポジトリはb→dashの設計書を管理するためのものです。
 
+## 設計書公開ページ
+
+設計書はGitHub Pagesで公開されています。
+
+**🔗 公開URL**: https://scaling-adventure-4jmggjj.pages.github.io/
+
+マージ後の設計書は上記URLで閲覧できます。Jiraには各開発対象IDの基本設計書へのリンクを添付してください。
+
 ## ディレクトリ構成
 
 設計書は`docs`ディレクトリ以下に格納されています。ディレクトリ構成は以下の通りです。
@@ -41,7 +49,7 @@ docs/
 docs/
 ├── features/
 │   └── DEV021977/
-│       ├── basic.md
+│       ├── abstract.md
 │       ├── backend_api_01.md
 │       ├── frontend_api_01.md
 │       └── frontend_api_02.md
@@ -49,7 +57,7 @@ docs/
 
 ### ルール
 - 基本設計書のFMTは開発種別ごとに用意されたものを用いる
-  例: 新規機能の場合は `docs/templates/feature_basic_fmt.md` を使用
+  例: 新規機能の場合は `docs/templates/feature_abstract_fmt.md` を使用
 - 詳細設計書のFMTは追加する処理ごとのフォーマットを用いる
   - 新規追加
     - grapesやajax controllerなどのAPI: `docs/templates/backend_api_n_fmt.md` を使用
