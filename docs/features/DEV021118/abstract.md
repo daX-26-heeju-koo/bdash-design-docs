@@ -1,8 +1,6 @@
 # 【新規機能基本設計書】 sysAdmin_SysAdminで、特定日に配信予定のシナリオ（メール、Line、Push etc...）の一覧を確認できる
 
 ## 1. 開発対象情報
-<details>
-<summary>クリックして展開/折りたたみ</summary>
 
 ### 1-1. 基本情報
 - 開発対象ID: DEV021118
@@ -27,8 +25,7 @@
 
 ### 1-3. 改修概要
 
-<details>
-<summary>1. 配信設定一覧表示機能</summary>
+### 1. 配信設定一覧表示機能
 
 #### 概要
 - 全アカウントの配信設定を以下の構成で一覧として表示できる
@@ -127,10 +124,8 @@ erDiagram
     }
 ```
 
-</details>
 
-<details>
-<summary>2. 配信の一括ステータス更新機能</summary>
+### 2. 配信の一括ステータス更新機能
 
 #### 概要
 - 画面から運用停止/再開したい配信設定を選択し、SNSをpublishする
@@ -215,10 +210,8 @@ erDiagram
     }
 ```
 
-</details>
 
-<details>
-<summary>3. 権限管理機能</summary>
+### 3. 権限管理機能
 
 #### 概要
 権限グループに対してユーザーを登録し、権限設定を行えるようにする
@@ -297,10 +290,8 @@ erDiagram
     sys_role_policies }o--|| sys_policies : has
 ```
 
-</details>
 
-<details>
-<summary>4. 運用履歴表示機能</summary>
+### 4. 運用履歴表示機能
 
 #### 概要
 - 配信制御操作の履歴を表示する
@@ -323,13 +314,9 @@ graph TD
     G -.-> J
 ```
 
-</details>
 
-</details>
 
 ## 2. 改修一覧
-<details>
-<summary>クリックして展開/折りたたみ</summary>
 
 ### バックエンド詳細設計書
 
@@ -355,11 +342,8 @@ graph TD
 - [一括選択コンポーネント](./frontend_component_10.md)
 - [エラーハンドリング共通コンポーネント](./frontend_component_11.md)
 
-</details>
 
 ## 3. 非機能要件確認
-<details>
-<summary>クリックして展開/折りたたみ</summary>
 
 ### 3-1. 性能要件/負荷要件/限界要件
 - 親レコードが50レコードある場合でも、配信一覧画面が2秒以内に開くこと
@@ -397,7 +381,6 @@ graph TD
     - リリース時に以下の対応を行う
       - operatable_scenarios テーブルに、運用中、停止中ステータスのscenariosのレコードを格納する
 
-</details>
 
 ## 4. 運用対応一覧
 ### 4-1. タスク管理テーブルの監視
