@@ -15,8 +15,6 @@ CircleCIでのデプロイ時に、コンパイル済みのアセット(CSS/JS�
 <!-- ここにファイルパスを記載 -->
 zelda-cms4th/.circleci/deployassets2s3.sh
 
-変更前
-
 **変更前**
 <!-- ここに変更前の内容を記載 -->
 ```bash
@@ -53,7 +51,6 @@ elif [[ "$CIRCLE_BRANCH" =~ release-stg[0-9][0-9] ]]; then
 
 ※マニフェストファイルのパス(40行目)は $RAILS_ENV を含んだままとする(他環境と同様)
 
----
 
 ## 3. 考慮事項
 
