@@ -15,7 +15,9 @@ recommend4th / recommend4th-batch サービスに**共通で**適用する変数
 **変更箇所（リポジトリ名/ファイルパス）**
 <!-- ここにファイルパスを記載 -->
 - darunia-terraformar/ansible/inventory/common/group_vars/recommend4th.yml
-- darunia-terraformar/ansible/inventory/common/group_vars/recommend4th-batch.yml
+- darunia-terraformar/ansible/inventory/common/group_vars/recommendmail4th.yml
+- darunia-terraformar/ansible/inventory/common/group_vars/recommendproducer4th.yml
+- darunia-terraformar/ansible/inventory/common/group_vars/recommendworker4th.yml
 
 **変更前**
 - `deploy_type`: 未指定（各環境 `group_vars/all.yml`の"git-pull"が適用）
@@ -39,7 +41,9 @@ IT環境での recommend4th / recommend4th-batch サービスに適用する変�
 
 **変更箇所（リポジトリ名/ファイルパス）**
 - darunia-terraformar/ansible/inventory/it/group_vars/recommend4th.yml
-- darunia-terraformar/ansible/inventory/it/group_vars/recommend4th-batch.yml
+- darunia-terraformar/ansible/inventory/it/group_vars/recommendmail4th.yml
+- darunia-terraformar/ansible/inventory/it/group_vars/recommendproducer4th.yml
+- darunia-terraformar/ansible/inventory/it/group_vars/recommendworker4th.yml
 
 **変更前**
 - `deploy_type`: 未設定
