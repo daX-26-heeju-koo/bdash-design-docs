@@ -1,6 +1,6 @@
 ## 1. 変更概要
 <!-- サーバサイドで行っている処理の変更内容を記載 -->
-recommend系（recommend4th/recommend4th-batch）のデプロイ方式を、CIで出力された.tgzアーティファクトを用いる方式へ切替えるため、サービス単位のgroup_varsに変数を追加する。<br>
+recommend系（recommend4th/recommendmail4th/recommendproducer4th/recommendworker4th）のデプロイ方式を、CIで出力された.tgzアーティファクトを用いる方式へ切替えるため、サービス単位のgroup_varsに変数を追加する。<br>
 IT環境は従来通り「git pull方式」を継続する。
 
 ## 2. 詳細
@@ -10,7 +10,7 @@ IT環境は従来通り「git pull方式」を継続する。
 
 **変更対象ファイルや処理の役割**
 <!-- ここに役割を記載 -->
-recommend4th / recommend4th-batch サービスに**共通で**適用する変数を定義する
+recommend4th / recommendmail4th / recommendproducer4th / recommendworker4th サービスに**共通で**適用する変数を定義する
 
 **変更箇所（リポジトリ名/ファイルパス）**
 <!-- ここにファイルパスを記載 -->
@@ -36,7 +36,7 @@ deploy_service: "{{ first_repo.name }}"
 **変更対象ファイルや処理の役割**
 <!-- ここに役割を記載 -->
 
-IT環境での recommend4th / recommend4th-batch サービスに適用する変数を定義する。<br>
+IT環境での recommend4th / recommendmail4th / recommendproducer4th / recommendworker4th サービスに適用する変数を定義する。<br>
 `/common/group_vars/` 配下で同変数が定義されていた場合、環境別の変数設定が優先され、上書きする。
 
 **変更箇所（リポジトリ名/ファイルパス）**
