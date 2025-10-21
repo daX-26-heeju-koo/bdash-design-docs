@@ -13,7 +13,9 @@ CircleCIでのデプロイ時に、コンパイル済みのアセット(CSS/JS�
 
 **変更箇所（リポジトリ名/ファイルパス）**
 <!-- ここにファイルパスを記載 -->
-zelda-cms4th/.circleci/deployassets2s3.sh
+zelda-clerk4th/.circleci/deployassets2s3.sh
+
+※ 書かれている処理内容は zelda-cms4th/.circleci/deployassets2s3.sh と全く同様
 
 **変更前**
 <!-- ここに変更前の内容を記載 -->
