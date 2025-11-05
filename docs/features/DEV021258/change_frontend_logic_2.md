@@ -7,7 +7,7 @@
 ### 2-1. iOS SDK (mario-mobile-sdk-ios)
 
 **変更対象ファイルや処理の役割**
-Popup表示時のサイズ計算処理。バックエンドから受け取った`sizeUnit`、`pxWidth`、`pxHeight`を解析し、サイズ単位に応じてレイアウトを計算する。
+Popup表示時のサイズ計算処理。バックエンドから受け取った`sizeUnit`、`widthPx`、`heightPx`を解析し、サイズ単位に応じてレイアウトを計算する。
 
 **変更箇所（リポジトリ名/ファイルパス）**
 mario-mobile-sdk-ios/Release/iOS/本番/Swift5.0/BDashWebReception.swift
@@ -16,15 +16,15 @@ mario-mobile-sdk-ios/Release/iOS/本番/Swift5.0/BDashWebReception.swift
 `CustomerSettingResponseParam`構造体で`width`（0-100の割合）と`height`（比率値）のみを解析し、vw方式でサイズを計算していた。
 
 **変更後**
-`CustomerSettingResponseParam`構造体に`sizeUnit`、`pxWidth`、`pxHeight`プロパティを追加。`sizeUnit`の値に応じて以下のように処理:
-- `"px"`: `pxWidth`、`pxHeight`を使用（pointsに変換）
+`CustomerSettingResponseParam`構造体に`sizeUnit`、`widthPx`、`heightPx`プロパティを追加。`sizeUnit`の値に応じて以下のように処理:
+- `"px"`: `widthPx`、`heightPx`を使用（pointsに変換）
 - `"vw"`: 従来通り`width`、`height`を使用
 - `"auto"`: `UIDevice.current.userInterfaceIdiom == .pad`でタブレット判定し、タブレットなら`px`、それ以外なら`vw`を使用
 
 ### 2-2. Android SDK (mario-mobile-sdk-android)
 
 **変更対象ファイルや処理の役割**
-Popup表示時のサイズ計算処理。バックエンドから受け取った`sizeUnit`、`pxWidth`、`pxHeight`を解析し、サイズ単位に応じてレイアウトを計算する。
+Popup表示時のサイズ計算処理。バックエンドから受け取った`sizeUnit`、`widthPx`、`heightPx`を解析し、サイズ単位に応じてレイアウトを計算する。
 
 **変更箇所（リポジトリ名/ファイルパス）**
 - mario-mobile-sdk-android/app/src/main/java/com/f_scratch/bdash/mobile/analytics/web_reception/WebReceptionSettings.java
@@ -34,15 +34,15 @@ Popup表示時のサイズ計算処理。バックエンドから受け取った
 `WebReceptionSettings`クラスで`width`（0-100の割合）と`height`（比率値）のみを解析し、vw方式でサイズを計算していた。
 
 **変更後**
-`WebReceptionSettings`クラスに`sizeUnit`、`pxWidth`、`pxHeight`フィールドを追加。`sizeUnit`の値に応じて以下のように処理:
-- `"px"`: `pxWidth`、`pxHeight`を使用（dpに変換）
+`WebReceptionSettings`クラスに`sizeUnit`、`widthPx`、`heightPx`フィールドを追加。`sizeUnit`の値に応じて以下のように処理:
+- `"px"`: `widthPx`、`heightPx`を使用（dpに変換）
 - `"vw"`: 従来通り`width`、`height`を使用
 - `"auto"`: `smallestScreenWidthDp >= 600`でタブレット判定し、タブレットなら`px`、それ以外なら`vw`を使用
 
 ### 2-3. React Native SDK (dx-mobile4th-sdk-react-native)
 
 **変更対象ファイルや処理の役割**
-Popup表示時のサイズ計算処理。バックエンドから受け取った`sizeUnit`、`pxWidth`、`pxHeight`を解析し、サイズ単位に応じてレイアウトを計算する。
+Popup表示時のサイズ計算処理。バックエンドから受け取った`sizeUnit`、`widthPx`、`heightPx`を解析し、サイズ単位に応じてレイアウトを計算する。
 
 **変更箇所（リポジトリ名/ファイルパス）**
 - dx-mobile4th-sdk-react-native/src/BdashMobileReceptionInfo.ts
@@ -52,8 +52,8 @@ Popup表示時のサイズ計算処理。バックエンドから受け取った
 `BdashMobileReceptionInfo`インターフェースで`width`と`height`のみを定義し、vw方式でサイズを計算していた。
 
 **変更後**
-`BdashMobileReceptionInfo`インターフェースに`sizeUnit`、`pxWidth`、`pxHeight`プロパティを追加。`sizeUnit`の値に応じて以下のように処理:
-- `"px"`: `pxWidth`、`pxHeight`を使用（dpに変換）
+`BdashMobileReceptionInfo`インターフェースに`sizeUnit`、`widthPx`、`heightPx`プロパティを追加。`sizeUnit`の値に応じて以下のように処理:
+- `"px"`: `widthPx`、`heightPx`を使用（dpに変換）
 - `"vw"`: 従来通り`width`、`height`を使用
 - `"auto"`: `DeviceInfo.isTablet()`でタブレット判定し、タブレットなら`px`、それ以外なら`vw`を使用
 

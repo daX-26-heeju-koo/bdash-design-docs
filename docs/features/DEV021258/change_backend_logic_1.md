@@ -1,6 +1,6 @@
 ## 1. 変更概要
 <!-- サーバサイドで行っている処理の変更内容を記載 -->
-アプリ接客バナー表示APIのレスポンスに pxWidth/pxHeight を追加し、DBの mobile_banners の px_width/px_height を参照する。
+アプリ接客バナー表示APIのレスポンスに widthPx/heightPx を追加し、DBの mobile_banners の width_px/height_px を参照する。
 
 ## 2. 詳細
 
@@ -21,12 +21,12 @@
 
 **変更前**
 <!-- ここに変更前の内容を記載 -->
-レスポンスに pxWidth/pxHeight は含まれない
+レスポンスに widthPx/heightPx は含まれない
 
 **変更後**
 <!-- ここに変更後の内容を記載 -->
-mobile_banners テーブルから、px_width, px_height カラムの値を読み取り、
-レスポンスに pxWidth/pxHeight を追加して返す
+mobile_banners テーブルから、width_px, height_px カラムの値を読み取り、
+レスポンスに widthPx/heightPx を追加して返す
 
 ---
 

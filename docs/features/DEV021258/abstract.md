@@ -55,8 +55,8 @@ erDiagram
         string edit_mode "3.0の編集モード"
         integer width "横幅(vw)"
         integer height "縦幅(vw)"
-        integer px_width "横幅(px) ★新規追加"
-        integer px_height "縦幅(px) ★新規追加"
+        integer width_px "横幅(px) ★新規追加"
+        integer height_px "縦幅(px) ★新規追加"
         text contents "コンテンツ"
         json layout "レイアウト情報"
         string iframe_title "iframeのタイトル属性"
@@ -77,8 +77,8 @@ erDiagram
 
 **変更内容**
 - `mobile_banners` テーブルに以下のカラムを追加
-  - `px_width`: バナーの横幅をpx単位で保持（nullable、integer型）
-  - `px_height`: バナーの縦幅をpx単位で保持（nullable、integer型）
+  - `width_px`: バナーの横幅をpx単位で保持（nullable、integer型）
+  - `height_px`: バナーの縦幅をpx単位で保持（nullable、integer型）
 - 既存の `width` / `height` カラムはvw値として継続使用
 
 
@@ -225,7 +225,7 @@ migration実行時間も特に気にする必要はない。
 **対応内容/理由** <!-- 記述式 不要な場合も、その理由を記載する -->
 排他制御に関わる改修ではない。
 
-### 5-11. 切り戻し方法の確認
+### 5-11. リリース見送り時の対応
 - 基本的に新規ロジック追加で、導線を塞ぐだけで良いか？
 - 既存のバックエンドロジックに大きく手が入っている場合は、全資源を切り戻す必要がある
 
