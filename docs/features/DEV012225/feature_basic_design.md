@@ -12,7 +12,7 @@
 - 仕様書
   https://docs.google.com/spreadsheets/d/1ReI5CmYWX8cFQPGIT2KlK4PZObZyts_hvhW_NVAkfPI/edit?gid=1918758664#gid=1918758664
 
-- XD
+- UI
   https://xd.adobe.com/view/476e9727-9ce8-43eb-bbc8-1407cefff78c-123d/
 
 ### 1-2. 開発の目的
