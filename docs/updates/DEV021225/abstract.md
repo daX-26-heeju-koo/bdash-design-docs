@@ -11,7 +11,7 @@
   - Snowflakeへのアクセス方法をIPASSアクセスではなく鍵認証に変更する
 - 仕様書
   - なし（セキュリティ強化のための技術的改修）
-- XD
+- UI
   - なし
 - [issue](https://github.com/f-scratch/zelda-allstars4th/issues/356)
 
