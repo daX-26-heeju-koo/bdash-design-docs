@@ -4,27 +4,42 @@
 
 ## 2. 詳細
 
-### 2-1. 変更内容
+### 2-1. 変更内容（ResizeContainer.vue）
 <!-- 必要に応じて項目を増やす -->
 
 **変更対象ファイルや処理の役割**
 <!-- ここに役割を記載 -->
-- ResizeContainer.vue: vw入力UIを維持しつつ、下段にpx値を読み取り専用で併記表示
-- MobileBase.vue: リサイズUIに必要な値の受け渡しと保存時の送信項目にpx値を追加
+バナーのサイズを調整するUIを提供する
 
 **変更箇所（リポジトリ名/ファイルパス）**
 <!-- ここにファイルパスを記載 -->
-- f-scratch/zelda-clerk4th
+- zelda-clerk4th
   - /app/javascript/src/components/clerk/element/app/ResizeContainer.vue
+
+**変更前**
+<!-- ここに変更前の内容を記載 -->
+vw値のみの入力UIを提供している
+
+**変更後**
+<!-- ここに変更後の内容を記載 -->
+vw値の入力UIに加えて、px値を併記表示する
+
+### 2-2. 変更内容（MobileBase.vue）
+<!-- 必要に応じて項目を増やす -->
+
+**変更対象ファイルや処理の役割**
+<!-- ここに役割を記載 -->
+アプリ接客バナー編集のベースコンポーネント
+
+**変更箇所（リポジトリ名/ファイルパス）**
+<!-- ここにファイルパスを記載 -->
+- zelda-clerk4th
   - /app/javascript/src/pages/banner/gui/MobileBase.vue
 
 **変更前**
 <!-- ここに変更前の内容を記載 -->
-pxの併記表示や送信は行っていない
+バナー保存時にpx値を送信していない
 
 **変更後**
 <!-- ここに変更後の内容を記載 -->
-pxの併記表示を行い、保存時にpx値を送信する
-
-## 3. 参考リンク
-- PR: https://github.com/f-scratch/zelda-clerk4th/pull/4895
+バナー保存時にpx_width、px_heightをリクエストパラメータに含めて送信する

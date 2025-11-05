@@ -9,12 +9,12 @@
 
 **変更対象ファイルや処理の役割**
 <!-- ここに役割を記載 -->
-- mobile_banners テーブルから、px_width, px_height カラムの値を読み取る
-- レスポンスパラメータに pxWidth, pxHeight を含めて返す
+- アプリ接客バナーに関するデータアクセス
+- レスポンスハンドリング
 
 **変更箇所（リポジトリ名/ファイルパス）**
 <!-- ここにファイルパスを記載 -->
-- f-scratch/zelda-receptions4th
+- zelda-receptions4th
   - /src/main/java/com/fromscratch/dao/impl/JdbcMobileReceptionDao.java
   - /src/main/java/com/fromscratch/model/mobile/MobileBanner.java
   - /src/main/java/com/fromscratch/model/mobile/MobileResponseReception.java
@@ -25,7 +25,8 @@
 
 **変更後**
 <!-- ここに変更後の内容を記載 -->
-レスポンスに pxWidth/pxHeight を追加
+mobile_banners テーブルから、px_width, px_height カラムの値を読み取り、
+レスポンスに pxWidth/pxHeight を追加して返す
 
 ---
 
@@ -42,7 +43,7 @@
   不要
 
 - **理由 / 対応内容**  
-  追加のフィールド読込/シリアライズのみで影響は軽微。
+  カラム/レスポンスパラメータを追加しているのみなので、影響はほぼ無視できる
 
 ---
 
@@ -61,14 +62,3 @@
   既存のバナー情報に付随するサイズ情報の追加のみで、新規の権限制御は不要。
 
 ---
-
-### 3-3. 互換性
-
-- **検討要否**  
-  要
-
-- **理由 / 対応内容**  
-  追加フィールドのみのため後方互換。
-
-## 4. 参考リンク
-- PR: https://github.com/f-scratch/zelda-receptions4th/pull/550
